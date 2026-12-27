@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import CartItem from './CartItem.jsx'
 import ProgressBar from './ProgressBar.jsx'
-import { buildWalmartLink } from '../services/walmartLink.js'
 import {
   CLOSE_TOTAL_CENTS,
   FREE_DELIVERY_CENTS,
@@ -10,7 +9,13 @@ import {
 } from '../utils/cartTotals.js'
 import { formatPrice } from '../utils/formatPrice.js'
 
-function SharedCart({ userName, cart, changeQuantity, removeFromCart }) {
+function SharedCart({
+  userName,
+  cart,
+  changeQuantity,
+  removeFromCart,
+  openWalmart,
+}) {
   const [orderMessage, setOrderMessage] = useState('')
   const navigate = useNavigate()
 
@@ -22,14 +27,15 @@ function SharedCart({ userName, cart, changeQuantity, removeFromCart }) {
   const people = [...new Set(cart.map((item) => item.addedBy))]
 
   function handleOrder() {
-    const link = buildWalmartLink(cart)
+    const opened = openWalmart()
 
-    if (link === '') {
-      setOrderMessage('No Walmart items in the cart')
+    if (!opened) {
+      setOrderMessage(
+        'Your browser blocked the new tab. Allow pop-ups and try again.',
+      )
       return
     }
 
-    window.open(link, '_blank')
     navigate('/bill')
   }
 

@@ -3,11 +3,19 @@ import { Routes, Route } from 'react-router'
 import HomePage from './pages/HomePage.jsx'
 import CartPage from './pages/CartPage.jsx'
 import BillPage from './pages/BillPage.jsx'
+import {
+  buildWalmartLink,
+  getQuantities,
+  updateSentQuantities,
+} from './services/walmartLink.js'
 
 function App() {
   // These live here because more than one page needs them.
   const [userName, setUserName] = useState('')
   const [cart, setCart] = useState([])
+
+  // What we already added to the Walmart cart, so we never add it twice.
+  const [sentQuantities, setSentQuantities] = useState({})
 
   // True only for my own row of this product, not a roommate's.
   function isMyItem(item, productId) {
@@ -50,6 +58,20 @@ function App() {
     setCart(cart.filter((item) => !isMyItem(item, productId)))
   }
 
+  // Returns false if the browser blocked the new tab.
+  function openWalmart() {
+    const quantities = getQuantities(cart)
+    const link = buildWalmartLink(quantities, sentQuantities)
+
+    const newTab = window.open(link, '_blank')
+    if (!newTab) {
+      return false
+    }
+
+    setSentQuantities(updateSentQuantities(quantities, sentQuantities))
+    return true
+  }
+
   return (
     <Routes>
       <Route path="/" element={<HomePage setUserName={setUserName} />} />
@@ -62,10 +84,14 @@ function App() {
             addToCart={addToCart}
             changeQuantity={changeQuantity}
             removeFromCart={removeFromCart}
+            openWalmart={openWalmart}
           />
         }
       />
-      <Route path="/bill" element={<BillPage cart={cart} />} />
+      <Route
+        path="/bill"
+        element={<BillPage cart={cart} openWalmart={openWalmart} />}
+      />
     </Routes>
   )
 }

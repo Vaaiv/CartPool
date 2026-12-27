@@ -11,6 +11,7 @@ function CartPage({
   addToCart,
   changeQuantity,
   removeFromCart,
+  openWalmart,
 }) {
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(false)
@@ -80,6 +81,7 @@ function CartPage({
           cart={cart}
           changeQuantity={changeQuantity}
           removeFromCart={removeFromCart}
+          openWalmart={openWalmart}
         />
       </div>
     </main>

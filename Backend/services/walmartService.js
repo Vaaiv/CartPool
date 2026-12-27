@@ -41,12 +41,26 @@ export async function searchWalmart(query) {
     throw new Error('SerpApi did not finish the search')
   }
 
-  const products = (data.organic_results || [])
+  const allProducts = (data.organic_results || [])
     .filter((item) => item.us_item_id && item.primary_offer?.offer_price > 0)
     .map(toProduct)
+  const products = removeDuplicates(allProducts)
 
   cache.set(cacheKey, { products, expiresAt: Date.now() + CACHE_TIME_MS })
   return products
+}
+
+// SerpApi can list the same product twice. Keep only the first one.
+function removeDuplicates(products) {
+  const seenIds = new Set()
+
+  return products.filter((product) => {
+    if (seenIds.has(product.id)) {
+      return false
+    }
+    seenIds.add(product.id)
+    return true
+  })
 }
 
 // Changes one SerpApi item into the product shape our frontend uses.
