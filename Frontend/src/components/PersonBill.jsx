@@ -26,7 +26,7 @@ function PersonBill({ person, items, hasError, changeBillItem }) {
         <span>{showAmount(person.itemsCents)}</span>
       </div>
       <div className="flex justify-between text-sm text-gray-600">
-        <span>Share of tax and fees</span>
+        <span>Share of tax</span>
         <span>{showAmount(person.shareCents)}</span>
       </div>
     </li>

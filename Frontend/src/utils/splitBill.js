@@ -11,15 +11,15 @@ export function splitEqually(cents, peopleCount) {
   return shares
 }
 
-// Works out what each person owes: their own items + a share of tax and fees.
+// Works out what each person owes: their own items + a share of the tax.
 // Items that did not arrive are free, and people who got nothing pay nothing.
-export function splitBill(billItems, extraCents) {
+export function splitBill(billItems, taxCents) {
   const receivedItems = billItems.filter((item) => item.received)
 
   // A Set keeps each name only once.
   const people = [...new Set(billItems.map((item) => item.addedBy))]
   const payers = [...new Set(receivedItems.map((item) => item.addedBy))]
-  const extraShares = splitEqually(extraCents, payers.length)
+  const taxShares = splitEqually(taxCents, payers.length)
 
   return people.map((name) => {
     let itemsCents = 0
@@ -30,7 +30,7 @@ export function splitBill(billItems, extraCents) {
     }
 
     // payers.indexOf is -1 for someone who got nothing, so they get 0.
-    const shareCents = extraShares[payers.indexOf(name)] || 0
+    const shareCents = taxShares[payers.indexOf(name)] || 0
 
     return { name, itemsCents, shareCents, totalCents: itemsCents + shareCents }
   })

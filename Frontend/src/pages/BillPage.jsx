@@ -7,7 +7,6 @@ import { splitBill } from '../utils/splitBill.js'
 
 function BillPage({ cart, openWalmart }) {
   const [taxInput, setTaxInput] = useState('')
-  const [feesInput, setFeesInput] = useState('')
   const [walmartMessage, setWalmartMessage] = useState('')
 
   // Only what was changed on the bill, saved by item key.
@@ -62,16 +61,14 @@ function BillPage({ cart, openWalmart }) {
   })
 
   const taxCents = parsePrice(taxInput)
-  const feesCents = parsePrice(feesInput)
 
   // parsePrice returns null when the text is not a price.
   const hasError =
     taxCents === null ||
-    feesCents === null ||
     billItems.some((item) => item.received && item.finalCents === null)
   const nothingReceived = billItems.every((item) => !item.received)
 
-  const people = splitBill(billItems, hasError ? 0 : taxCents + feesCents)
+  const people = splitBill(billItems, hasError ? 0 : taxCents)
 
   let totalCents = 0
   for (const person of people) {
@@ -97,31 +94,19 @@ function BillPage({ cart, openWalmart }) {
       <p role="status" className="text-red-700">{walmartMessage}</p>
 
       <p className="mt-4 text-gray-600">
-        After you order, copy the tax and fees from your final Walmart receipt.
+        After you order, copy the tax from your final Walmart receipt.
         Untick items that did not arrive and fix any prices that changed.
       </p>
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <label className="font-medium">
-          Tax ($)
-          <input
-            inputMode="decimal"
-            placeholder="0.00"
-            value={taxInput}
-            onChange={(event) => setTaxInput(event.target.value)}
-            className="mt-1 w-full rounded border border-gray-300 p-2"
-          />
-        </label>
-        <label className="font-medium">
-          Fees ($)
-          <input
-            inputMode="decimal"
-            placeholder="0.00"
-            value={feesInput}
-            onChange={(event) => setFeesInput(event.target.value)}
-            className="mt-1 w-full rounded border border-gray-300 p-2"
-          />
-        </label>
-      </div>
+      <label className="mt-4 block font-medium">
+        Tax ($)
+        <input
+          inputMode="decimal"
+          placeholder="0.00"
+          value={taxInput}
+          onChange={(event) => setTaxInput(event.target.value)}
+          className="mt-1 w-full rounded border border-gray-300 p-2"
+        />
+      </label>
 
       <ul className="mt-6 grid gap-4">
         {people.map((person) => (
