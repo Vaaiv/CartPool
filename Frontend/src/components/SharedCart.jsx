@@ -37,6 +37,8 @@ function SharedCart({ userName, cart, changeQuantity, removeFromCart }) {
     <section className="mt-4 self-start rounded border border-gray-200 p-4">
       <ProgressBar totalCents={totalCents} />
 
+      {cart.length === 0 && <p className="mt-4">The cart is empty</p>}
+
       {people.map((person) => {
         const personItems = cart.filter((item) => item.addedBy === person)
         const isMe = person === userName

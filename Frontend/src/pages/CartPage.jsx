@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate } from 'react-router'
 import SearchBar from '../components/SearchBar.jsx'
 import ProductCard from '../components/ProductCard.jsx'
@@ -13,26 +13,27 @@ function CartPage({
   removeFromCart,
 }) {
   const [products, setProducts] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
+  const [hasSearched, setHasSearched] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   async function handleSearch(query) {
     setIsLoading(true)
-    const results = await searchProducts(query)
-    setProducts(results)
-    setIsLoading(false)
-  }
+    setErrorMessage('')
+    // An empty search doesn't count as a search.
+    setHasSearched(query.trim() !== '')
 
-  // Runs when the page first opens. An empty search gets every product.
-  // isLoading already starts as true, so we don't set it here.
-  useEffect(() => {
-    async function loadAllProducts() {
-      const results = await searchProducts('')
+    try {
+      const results = await searchProducts(query)
       setProducts(results)
+    } catch {
+      setProducts([])
+      setErrorMessage('Search failed. Please try again.')
+    } finally {
+      // Runs whether the search worked or failed.
       setIsLoading(false)
     }
-
-    loadAllProducts()
-  }, [])
+  }
 
   // No name yet? Go back to Home.
   if (userName === '') {
@@ -43,6 +44,10 @@ function CartPage({
   let productArea
   if (isLoading) {
     productArea = <p>Loading...</p>
+  } else if (errorMessage !== '') {
+    productArea = <p role="alert" className="text-red-700">{errorMessage}</p>
+  } else if (!hasSearched) {
+    productArea = <p>Search for a product to start</p>
   } else if (products.length === 0) {
     productArea = <p>No products found</p>
   } else {

@@ -1,15 +1,23 @@
-import products from '../data/products.js'
-
 // All product search goes through this function.
-// Later, only this file needs to change to use the real Walmart search.
+// It asks our own backend, which talks to Walmart search for us.
 export async function searchProducts(query) {
-  // Wait half a second to act like a real internet request.
-  await new Promise((resolve) => setTimeout(resolve, 500))
+  const searchText = query.trim()
 
-  const searchText = query.trim().toLowerCase()
+  // Nothing typed, so there is nothing to ask the backend.
+  if (searchText === '') {
+    return []
+  }
 
-  // An empty search matches every product.
-  return products.filter((product) =>
-    product.name.toLowerCase().includes(searchText),
+  // encodeURIComponent makes spaces and symbols like & safe in a link.
+  const response = await fetch(
+    '/api/products?query=' + encodeURIComponent(searchText),
   )
+
+  // fetch does not throw for errors like 502, so we check it ourselves.
+  if (!response.ok) {
+    throw new Error('Search failed with status ' + response.status)
+  }
+
+  const data = await response.json()
+  return data.products
 }

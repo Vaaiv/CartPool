@@ -1,6 +1,7 @@
 // Loads the values from .env. This must be the first import.
 import 'dotenv/config'
 import express from 'express'
+import productRoutes from './routes/productRoutes.js'
 
 const app = express()
 const PORT = 5000
@@ -9,6 +10,9 @@ const PORT = 5000
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' })
 })
+
+// Every address starting with /api/products is handled in productRoutes.js.
+app.use('/api/products', productRoutes)
 
 // 'localhost' means only this computer can reach the server.
 app.listen(PORT, 'localhost', (error) => {

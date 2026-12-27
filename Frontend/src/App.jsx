@@ -3,12 +3,11 @@ import { Routes, Route } from 'react-router'
 import HomePage from './pages/HomePage.jsx'
 import CartPage from './pages/CartPage.jsx'
 import BillPage from './pages/BillPage.jsx'
-import startingCart from './data/startingCart.js'
 
 function App() {
   // These live here because more than one page needs them.
   const [userName, setUserName] = useState('')
-  const [cart, setCart] = useState(startingCart)
+  const [cart, setCart] = useState([])
 
   // True only for my own row of this product, not a roommate's.
   function isMyItem(item, productId) {

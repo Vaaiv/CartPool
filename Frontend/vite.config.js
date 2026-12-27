@@ -4,4 +4,10 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    // Sends every /api request to our backend while we develop.
+    proxy: {
+      '/api': 'http://localhost:5000',
+    },
+  },
 })
