@@ -28,7 +28,7 @@ function CartPage({
     setHasSearched(query.trim() !== '')
 
     try {
-      const results = await searchProducts(query)
+      const results = await searchProducts(query, group.id)
       setProducts(results)
     } catch {
       setProducts([])

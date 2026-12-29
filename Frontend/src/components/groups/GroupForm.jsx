@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import TextField from '../auth/TextField.jsx'
 
-// A small form with one text box. "Make a cart" and "Join a cart" both use it.
-// onSend gets the typed text. Extra settings go to the text box.
-function OneFieldForm({ title, text, buttonText, className, onSend, ...fieldSettings }) {
-  const [value, setValue] = useState('')
+// The shared look of the "Make a cart" and "Join a cart" forms.
+// The text boxes come in as children.
+function GroupForm({ title, text, buttonText, className, onSend, children }) {
   const [errorMessage, setErrorMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
 
@@ -15,7 +13,7 @@ function OneFieldForm({ title, text, buttonText, className, onSend, ...fieldSett
     setErrorMessage('')
 
     try {
-      await onSend(value)
+      await onSend()
     } catch (error) {
       setErrorMessage(error.message)
       setIsSending(false)
@@ -27,7 +25,7 @@ function OneFieldForm({ title, text, buttonText, className, onSend, ...fieldSett
       <h2 className="font-display text-4xl leading-[1.05]">{title}</h2>
       <p className="mt-2 mb-5">{text}</p>
 
-      <TextField value={value} setValue={setValue} {...fieldSettings} />
+      <div className="space-y-5">{children}</div>
 
       {errorMessage !== '' && (
         <p role="alert" className="mt-3 font-semibold text-red-800">
@@ -46,4 +44,4 @@ function OneFieldForm({ title, text, buttonText, className, onSend, ...fieldSett
   )
 }
 
-export default OneFieldForm
+export default GroupForm

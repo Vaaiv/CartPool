@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import OneFieldForm from '../components/groups/OneFieldForm.jsx'
+import JoinCartForm from '../components/groups/JoinCartForm.jsx'
+import MakeCartForm from '../components/groups/MakeCartForm.jsx'
 import LogOutButton from '../components/LogOutButton.jsx'
 import { createGroup, getGroups, joinGroup } from '../services/groupService.js'
 
@@ -25,8 +26,8 @@ function GroupsPage({ userName, onLogOut }) {
     loadGroups()
   }, [])
 
-  async function handleCreate(name) {
-    const group = await createGroup(name)
+  async function handleCreate(name, storeId) {
+    const group = await createGroup(name, storeId)
     navigate('/carts/' + group.id)
   }
 
@@ -79,31 +80,9 @@ function GroupsPage({ userName, onLogOut }) {
         <h1 className="mt-12 font-display text-6xl leading-[1.05]">Your carts</h1>
         <div className="mt-6">{groupArea}</div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          <OneFieldForm
-            title="Make a cart"
-            text="You get an invite code to send to your roommates."
-            buttonText="Make cart"
-            className="bg-basket"
-            onSend={handleCreate}
-            id="cart-name"
-            label="Cart name"
-            placeholder="Flat 302"
-            maxLength={50}
-            autoComplete="off"
-          />
-          <OneFieldForm
-            title="Join a cart"
-            text="Ask the roommate who made the cart for its code."
-            buttonText="Join cart"
-            className="bg-white"
-            onSend={handleJoin}
-            id="invite-code"
-            label="Invite code"
-            placeholder="K7P4XM"
-            autoComplete="off"
-            autoCapitalize="characters"
-          />
+        <div className="mt-12 grid items-start gap-6 md:grid-cols-2">
+          <MakeCartForm onCreate={handleCreate} />
+          <JoinCartForm onJoin={handleJoin} />
         </div>
       </div>
     </main>

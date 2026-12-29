@@ -32,6 +32,8 @@ CREATE TABLE groups (
   name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
   -- The code roommates type to join. UNIQUE means no two groups share a code.
   invite_code TEXT NOT NULL UNIQUE,
+  -- The Walmart store this cart orders from. Prices and stock differ by store.
+  store_id TEXT NOT NULL CHECK (store_id ~ '^[0-9]{1,5}$'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

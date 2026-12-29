@@ -13,8 +13,8 @@ export async function getGroup(groupId) {
   return result.group
 }
 
-export async function createGroup(name) {
-  const result = await postJson('/api/groups', { name })
+export async function createGroup(name, storeId) {
+  const result = await postJson('/api/groups', { name, storeId })
   return result.group
 }
 

@@ -21,6 +21,7 @@ function GroupHeader({ group }) {
           All my carts
         </Link>
         <h1 className="mt-2 font-display text-5xl leading-[1.05] wrap-anywhere">{group.name}</h1>
+        <p className="mt-1">Walmart store {group.storeId}</p>
         <ul className="mt-4 flex flex-wrap gap-2">
           {group.members.map((member) => (
             <li key={member.id} className="rounded-full bg-ink px-4 py-1 font-semibold wrap-anywhere">
@@ -32,7 +33,9 @@ function GroupHeader({ group }) {
       </div>
 
       <div className="bg-basket p-4 text-ink">
-        <p className="font-semibold">Invite code for roommates</p>
+        <p className="font-semibold">
+          Invite code ({group.members.length} of {group.maxMembers} people joined)
+        </p>
         <div className="mt-1 flex items-center gap-4">
           <span className="font-display text-4xl tracking-wider">{group.inviteCode}</span>
           <button

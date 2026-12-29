@@ -5,6 +5,7 @@ import pool from '../db/pool.js'
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
 const MAX_CODE_TRIES = 5
+export const MAX_MEMBERS = 4
 
 function createInviteCode() {
   let code = ''
@@ -15,14 +16,14 @@ function createInviteCode() {
 }
 
 // Two groups almost never get the same code. If they do, we try another one.
-async function insertGroup(client, name) {
+async function insertGroup(client, name, storeId) {
   for (let i = 0; i < MAX_CODE_TRIES; i++) {
     const result = await client.query(
-      `INSERT INTO groups (name, invite_code)
-       VALUES ($1, $2)
+      `INSERT INTO groups (name, store_id, invite_code)
+       VALUES ($1, $2, $3)
        ON CONFLICT (invite_code) DO NOTHING
        RETURNING id, name`,
-      [name, createInviteCode()],
+      [name, storeId, createInviteCode()],
     )
     if (result.rows.length > 0) {
       return result.rows[0]
@@ -33,11 +34,11 @@ async function insertGroup(client, name) {
 
 // Makes the group and its owner in one transaction: either both are saved or
 // neither is. Without it, a crash in between would leave a group with no owner.
-export async function createGroup(name, userId) {
+export async function createGroup(name, storeId, userId) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const group = await insertGroup(client, name)
+    const group = await insertGroup(client, name, storeId)
     await client.query(
       `INSERT INTO members (group_id, user_id, role) VALUES ($1, $2, 'owner')`,
       [group.id, userId],
@@ -53,25 +54,60 @@ export async function createGroup(name, userId) {
   }
 }
 
-// Returns the group, or null if no group has this code.
+// Returns { group, isFull }. group is null if no group has this code.
 export async function joinGroup(inviteCode, userId) {
-  const result = await pool.query(
-    'SELECT id, name FROM groups WHERE invite_code = $1',
-    [inviteCode],
-  )
-  const group = result.rows[0]
-  if (!group) {
-    return null
-  }
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
 
-  // Joining again changes nothing, so an owner stays the owner.
-  await pool.query(
-    `INSERT INTO members (group_id, user_id)
-     VALUES ($1, $2)
-     ON CONFLICT (group_id, user_id) DO NOTHING`,
-    [group.id, userId],
+    // FOR UPDATE locks this group until COMMIT, so people who join at the same
+    // moment go one by one. Otherwise two could both take the last place.
+    const groupResult = await client.query(
+      'SELECT id, name FROM groups WHERE invite_code = $1 FOR UPDATE',
+      [inviteCode],
+    )
+    const group = groupResult.rows[0] ?? null
+    let isFull = false
+
+    if (group) {
+      const memberResult = await client.query(
+        'SELECT user_id FROM members WHERE group_id = $1',
+        [group.id],
+      )
+      const members = memberResult.rows
+      const isMember = members.some((member) => member.user_id === userId)
+
+      // Joining again changes nothing, even when the group is full.
+      if (!isMember && members.length >= MAX_MEMBERS) {
+        isFull = true
+      } else if (!isMember) {
+        await client.query('INSERT INTO members (group_id, user_id) VALUES ($1, $2)', [
+          group.id,
+          userId,
+        ])
+      }
+    }
+
+    await client.query('COMMIT')
+    return { group, isFull }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+// Returns null if the group doesn't exist or this user is not in it.
+export async function findStoreId(groupId, userId) {
+  const result = await pool.query(
+    `SELECT groups.store_id AS "storeId"
+     FROM groups
+     JOIN members ON members.group_id = groups.id
+     WHERE groups.id = $1 AND members.user_id = $2`,
+    [groupId, userId],
   )
-  return group
+  return result.rows[0]?.storeId ?? null
 }
 
 // All groups this user is in, newest first.
@@ -91,7 +127,8 @@ export async function findGroups(userId) {
 // Returns null if the group doesn't exist or this user is not in it.
 export async function findGroup(groupId, userId) {
   const groupResult = await pool.query(
-    `SELECT groups.id, groups.name, groups.invite_code AS "inviteCode"
+    `SELECT groups.id, groups.name, groups.invite_code AS "inviteCode",
+       groups.store_id AS "storeId"
      FROM groups
      JOIN members ON members.group_id = groups.id
      WHERE groups.id = $1 AND members.user_id = $2`,
@@ -110,5 +147,5 @@ export async function findGroup(groupId, userId) {
      ORDER BY members.joined_at, members.id`,
     [groupId],
   )
-  return { ...group, members: memberResult.rows }
+  return { ...group, maxMembers: MAX_MEMBERS, members: memberResult.rows }
 }

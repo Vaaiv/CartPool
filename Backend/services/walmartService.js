@@ -5,10 +5,8 @@ const CACHE_TIME_MS = 60 * 60 * 1000 // 1 hour
 // Remembers recent searches. It is emptied when the server restarts.
 const cache = new Map()
 
-// Returns a list of products. Throws an error if the search fails.
-export async function searchWalmart(query) {
-  const storeId = process.env.WALMART_STORE_ID || ''
-
+// Returns a list of products with the prices of one store. Throws an error if the search fails.
+export async function searchWalmart(query, storeId) {
   // Prices differ by store, so the store is part of the key.
   const cacheKey = query.toLowerCase() + '|' + storeId
   const saved = cache.get(cacheKey)
@@ -20,11 +18,9 @@ export async function searchWalmart(query) {
   const params = new URLSearchParams({
     engine: 'walmart',
     query: query,
+    store_id: storeId,
     api_key: process.env.SERPAPI_KEY,
   })
-  if (storeId) {
-    params.set('store_id', storeId)
-  }
 
   // Never log this URL, because it contains the API key.
   const response = await fetch(SERPAPI_URL + '?' + params, {

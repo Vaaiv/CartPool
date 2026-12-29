@@ -1,13 +1,18 @@
 import { createLimiter } from '../services/attemptLimiter.js'
 import {
   CODE_LENGTH,
+  MAX_MEMBERS,
   createGroup,
   findGroup,
   findGroups,
   joinGroup,
 } from '../services/groupService.js'
+import { isGroupId } from '../utils/isGroupId.js'
 
 const MAX_NAME_LENGTH = 50
+
+// Walmart store numbers are 1 to 5 digits, like 2627.
+const STORE_ID_PATTERN = /^\d{1,5}$/
 
 // 20 codes per user, then wait up to 15 minutes.
 const joinLimiter = createLimiter(20, 15)
@@ -26,7 +31,12 @@ export async function postGroup(req, res) {
     return res.status(400).json({ error: 'Cart name must be 1 to 50 characters.' })
   }
 
-  const group = await createGroup(name, req.user.id)
+  const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : ''
+  if (!STORE_ID_PATTERN.test(storeId)) {
+    return res.status(400).json({ error: 'A store number has 1 to 5 digits, like 2627.' })
+  }
+
+  const group = await createGroup(name, storeId, req.user.id)
   res.status(201).json({ group })
 }
 
@@ -46,18 +56,22 @@ export async function postJoin(req, res) {
       .json({ error: 'Too many attempts. Please try again in 15 minutes.' })
   }
 
-  const group = await joinGroup(inviteCode, req.user.id)
+  const { group, isFull } = await joinGroup(inviteCode, req.user.id)
   if (!group) {
     return res.status(404).json({ error: 'No cart has this code. Please check it.' })
+  }
+  if (isFull) {
+    return res
+      .status(409)
+      .json({ error: `This cart is full. It can have up to ${MAX_MEMBERS} people.` })
   }
   res.json({ group })
 }
 
 // Handles GET /api/groups/:groupId
 export async function getGroup(req, res) {
-  // Up to 9 digits, so the number always fits in the database column.
-  const isNumber = /^\d{1,9}$/.test(req.params.groupId)
-  const group = isNumber ? await findGroup(req.params.groupId, req.user.id) : null
+  const { groupId } = req.params
+  const group = isGroupId(groupId) ? await findGroup(groupId, req.user.id) : null
 
   // The same answer for "doesn't exist" and "not yours", so nobody can find out
   // which groups exist.
