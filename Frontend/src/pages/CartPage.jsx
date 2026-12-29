@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router'
 import SearchBar from '../components/SearchBar.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import SharedCart from '../components/SharedCart.jsx'
@@ -12,11 +11,13 @@ function CartPage({
   changeQuantity,
   removeFromCart,
   openWalmart,
+  onLogOut,
 }) {
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [logOutError, setLogOutError] = useState('')
 
   async function handleSearch(query) {
     setIsLoading(true)
@@ -36,9 +37,13 @@ function CartPage({
     }
   }
 
-  // No name yet? Go back to Home.
-  if (userName === '') {
-    return <Navigate to="/" replace />
+  async function handleLogOut() {
+    setLogOutError('')
+    try {
+      await onLogOut()
+    } catch {
+      setLogOutError('Could not log out. Please try again.')
+    }
   }
 
   // Decide what to show under the search bar.
@@ -68,7 +73,13 @@ function CartPage({
   return (
     <main className="mx-auto max-w-6xl p-6">
       <h1 className="text-2xl font-bold">Shared cart</h1>
-      <p>Shopping as: {userName}</p>
+      <p>
+        Shopping as: {userName}{' '}
+        <button type="button" onClick={handleLogOut} className="ml-2 underline">
+          Log out
+        </button>
+      </p>
+      {logOutError !== '' && <p role="alert" className="text-red-700">{logOutError}</p>}
 
       <div className="grid gap-6 md:grid-cols-3">
         <section className="md:col-span-2">

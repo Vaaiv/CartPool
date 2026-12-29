@@ -1,8 +1,11 @@
-import { useState } from 'react'
-import { Routes, Route } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Navigate, Routes, Route } from 'react-router'
 import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import SignUpPage from './pages/SignUpPage.jsx'
 import CartPage from './pages/CartPage.jsx'
 import BillPage from './pages/BillPage.jsx'
+import { getCurrentUser, logOut } from './services/authService.js'
 import {
   buildWalmartLink,
   getQuantities,
@@ -11,11 +14,52 @@ import {
 
 function App() {
   // These live here because more than one page needs them.
-  const [userName, setUserName] = useState('')
+  // user is null when nobody is logged in.
+  const [user, setUser] = useState(null)
+  const [isCheckingUser, setIsCheckingUser] = useState(true)
   const [cart, setCart] = useState([])
 
   // What we already added to the Walmart cart, so we never add it twice.
   const [sentQuantities, setSentQuantities] = useState({})
+
+  const userName = user ? user.displayName : ''
+
+  // When the site opens, ask the server if we are still logged in.
+  useEffect(() => {
+    async function checkUser() {
+      try {
+        setUser(await getCurrentUser())
+      } catch {
+        // The server can't be reached, so act as if nobody is logged in.
+        setUser(null)
+      } finally {
+        setIsCheckingUser(false)
+      }
+    }
+
+    checkUser()
+  }, [])
+
+  // Also empties the cart, so the next person doesn't see it.
+  async function handleLogOut() {
+    await logOut()
+    setUser(null)
+    setCart([])
+    setSentQuantities({})
+  }
+
+  // Shows a page only to people who are logged in.
+  function membersOnly(page) {
+    if (isCheckingUser) {
+      return <p className="p-6">Loading...</p>
+    }
+    return user ? page : <Navigate to="/login" replace />
+  }
+
+  // Sign up and log in are only for people who are not logged in yet.
+  function guestsOnly(page) {
+    return user ? <Navigate to="/cart" replace /> : page
+  }
 
   // True only for my own row of this product, not a roommate's.
   function isMyItem(item, productId) {
@@ -74,10 +118,12 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage setUserName={setUserName} />} />
+      <Route path="/" element={<HomePage isLoggedIn={user !== null} />} />
+      <Route path="/signup" element={guestsOnly(<SignUpPage setUser={setUser} />)} />
+      <Route path="/login" element={guestsOnly(<LoginPage setUser={setUser} />)} />
       <Route
         path="/cart"
-        element={
+        element={membersOnly(
           <CartPage
             userName={userName}
             cart={cart}
@@ -85,12 +131,13 @@ function App() {
             changeQuantity={changeQuantity}
             removeFromCart={removeFromCart}
             openWalmart={openWalmart}
-          />
-        }
+            onLogOut={handleLogOut}
+          />,
+        )}
       />
       <Route
         path="/bill"
-        element={<BillPage cart={cart} openWalmart={openWalmart} />}
+        element={membersOnly(<BillPage cart={cart} openWalmart={openWalmart} />)}
       />
     </Routes>
   )

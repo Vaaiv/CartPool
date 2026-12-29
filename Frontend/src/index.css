@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+/* The heavy headline font. The file is in our own project, in public/fonts. */
+@font-face {
+  font-family: "Anton";
+  src: url("/fonts/anton.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* CartPool's colors and headline font. Tailwind turns these into classes
+   such as bg-brand, text-ink and font-display. */
+@theme {
+  --font-display: "Anton", "Impact", sans-serif;
+  --color-brand: #00853f;
+  --color-ink: #0c140f;
+  --color-basket: #ffc629;
+}
