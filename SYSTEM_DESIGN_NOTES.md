@@ -110,6 +110,12 @@ Last updated: 2026-12-20 (houses module)
 - **Interview line:** "JWTs are stateless, so any server instance can verify them without a shared session store, which makes horizontal scaling easy."
 - **Trade-off to mention:** "You can't easily revoke a JWT before it expires. Fixes are short expiry plus refresh tokens, or a denylist."
 
+### Sessions: stateful authentication (CartPool)
+- **What:** After login, the browser keeps a random token in a cookie and the server keeps a row in the `sessions` table.
+- **In CartPool:** we store only a hash of the token, so a leaked `sessions` table can't be used to log in. HouseHub used JWT instead.
+- **Tradeoff:** logging out works instantly because we delete the row, but every request needs a database lookup. A JWT needs no lookup, but is hard to cancel before it expires.
+- **Interview line:** "I chose database sessions over JWT because I wanted instant logout, and at this size one indexed lookup per request is cheap."
+
 ### Preventing user enumeration
 - **What:** Don't reveal whether an email has an account.
 - **In HouseHub:** a wrong login always says "Invalid email or password", never "wrong password".

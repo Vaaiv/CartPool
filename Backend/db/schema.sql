@@ -1,5 +1,31 @@
 -- The tables CartPool needs. Run this file once on an empty "cartpool" database.
 
+-- One row for each person with an account.
+CREATE TABLE users (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  display_name TEXT NOT NULL CHECK (length(trim(display_name)) BETWEEN 1 AND 50),
+  email TEXT NOT NULL,
+  -- Never the real password, only a scrambled version that can't be turned back.
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- One account per email. "Sam@x.com" and "sam@x.com" count as the same.
+CREATE UNIQUE INDEX users_email ON users (lower(email));
+
+-- One row for each browser that is logged in. Logging out deletes the row.
+CREATE TABLE sessions (
+  -- A hash of the random token in the browser's cookie. If this table ever
+  -- leaked, the hashes could not be used to log in.
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- Makes it quick to find all sessions of one user.
+CREATE INDEX sessions_user_id ON sessions (user_id);
+
 -- One row for each group of roommates who share a cart.
 CREATE TABLE groups (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
