@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import JoinCartForm from '../components/groups/JoinCartForm.jsx'
 import MakeCartForm from '../components/groups/MakeCartForm.jsx'
-import LogOutButton from '../components/LogOutButton.jsx'
 import { createGroup, getGroups, joinGroup } from '../services/groupService.js'
 
 // The first page after logging in: open a cart, make one or join one.
-function GroupsPage({ userName, onLogOut }) {
+function GroupsPage() {
   const [groups, setGroups] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -67,17 +66,7 @@ function GroupsPage({ userName, onLogOut }) {
   return (
     <main className="min-h-svh bg-brand p-6 text-white sm:p-10">
       <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link to="/" className="font-display text-3xl">
-            CartPool
-          </Link>
-          <p className="flex flex-wrap items-center gap-4">
-            {userName}
-            <LogOutButton onLogOut={onLogOut} />
-          </p>
-        </div>
-
-        <h1 className="mt-12 font-display text-6xl leading-[1.05]">Your carts</h1>
+        <h1 className="font-display text-6xl leading-[1.05]">Your carts</h1>
         <div className="mt-6">{groupArea}</div>
 
         <div className="mt-12 grid items-start gap-6 md:grid-cols-2">

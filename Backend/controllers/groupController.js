@@ -7,6 +7,7 @@ import {
   findGroups,
   joinGroup,
 } from '../services/groupService.js'
+import { findOpenOrder } from '../services/orderService.js'
 import { isGroupId } from '../utils/isGroupId.js'
 
 const MAX_NAME_LENGTH = 50
@@ -78,5 +79,8 @@ export async function getGroup(req, res) {
   if (!group) {
     return res.status(404).json({ error: "This cart doesn't exist, or you are not in it." })
   }
-  res.json({ group })
+
+  // order is null when no order is open.
+  const order = await findOpenOrder(groupId, req.user.id)
+  res.json({ group: { ...group, order } })
 }

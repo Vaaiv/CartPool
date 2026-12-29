@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import GroupHeader from '../components/groups/GroupHeader.jsx'
-import LogOutButton from '../components/LogOutButton.jsx'
+import OrderBanner from '../components/orders/OrderBanner.jsx'
+import StartOrderForm from '../components/orders/StartOrderForm.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import SharedCart from '../components/SharedCart.jsx'
@@ -14,7 +16,8 @@ function CartPage({
   changeQuantity,
   removeFromCart,
   openWalmart,
-  onLogOut,
+  onStartOrder,
+  onFinishOrder,
 }) {
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(false)
@@ -37,6 +40,21 @@ function CartPage({
       // Runs whether the search worked or failed.
       setIsLoading(false)
     }
+  }
+
+  // Nothing to shop for until someone starts an order.
+  if (!group.order) {
+    return (
+      <main className="mx-auto max-w-6xl p-6">
+        <GroupHeader group={group} />
+        <StartOrderForm onStart={onStartOrder} />
+        {cart.length > 0 && (
+          <Link to="bill" className="mt-6 inline-block text-lg underline">
+            See the last bill
+          </Link>
+        )}
+      </main>
+    )
   }
 
   // Decide what to show under the search bar.
@@ -66,12 +84,9 @@ function CartPage({
   return (
     <main className="mx-auto max-w-6xl p-6">
       <GroupHeader group={group} />
-      <p className="my-4 flex flex-wrap gap-4">
-        Shopping as: {userName}
-        <LogOutButton onLogOut={onLogOut} />
-      </p>
+      <OrderBanner order={group.order} onFinish={onFinishOrder} />
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="mt-6 grid gap-6 md:grid-cols-3">
         <section className="md:col-span-2">
           <SearchBar onSearch={handleSearch} isLoading={isLoading} />
           <div className="mt-4">{productArea}</div>

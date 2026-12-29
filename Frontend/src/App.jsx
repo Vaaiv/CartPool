@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Routes, Route } from 'react-router'
+import MemberBar from './components/MemberBar.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
@@ -35,12 +36,20 @@ function App() {
     setUser(null)
   }
 
-  // Shows a page only to people who are logged in.
+  // Shows a page only to people who are logged in, with the top bar above it.
   function membersOnly(page) {
     if (isCheckingUser) {
       return <p className="p-6">Loading...</p>
     }
-    return user ? page : <Navigate to="/login" replace />
+    if (!user) {
+      return <Navigate to="/login" replace />
+    }
+    return (
+      <>
+        <MemberBar userName={userName} onLogOut={handleLogOut} />
+        {page}
+      </>
+    )
   }
 
   // Sign up and log in are only for people who are not logged in yet.
@@ -55,12 +64,12 @@ function App() {
       <Route path="/login" element={guestsOnly(<LoginPage setUser={setUser} />)} />
       <Route
         path="/carts"
-        element={membersOnly(<GroupsPage userName={userName} onLogOut={handleLogOut} />)}
+        element={membersOnly(<GroupsPage />)}
       />
       {/* The * lets GroupPage have pages of its own, such as /carts/5/bill. */}
       <Route
         path="/carts/:groupId/*"
-        element={membersOnly(<GroupPage userName={userName} onLogOut={handleLogOut} />)}
+        element={membersOnly(<GroupPage userName={userName} />)}
       />
       {/* Any other address goes back to the landing page. */}
       <Route path="*" element={<Navigate to="/" replace />} />

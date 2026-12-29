@@ -5,6 +5,7 @@ import express from 'express'
 import pool from './db/pool.js'
 import authRoutes from './routes/authRoutes.js'
 import groupRoutes from './routes/groupRoutes.js'
+import notificationRoutes from './routes/notificationRoutes.js'
 import productRoutes from './routes/productRoutes.js'
 
 const app = express()
@@ -32,6 +33,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/products', productRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/groups', groupRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 // Any error that a route didn't handle ends up here. It must come after the routes.
 app.use((error, req, res, next) => {

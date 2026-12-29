@@ -56,6 +56,33 @@ CREATE INDEX members_user_id ON members (user_id);
 -- A group can't have two owners.
 CREATE UNIQUE INDEX members_one_owner ON members (group_id) WHERE role = 'owner';
 
+-- One row for each order that someone starts in a group.
+CREATE TABLE orders (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  group_id INTEGER NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+  started_by INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Empty (NULL) while the order is still open.
+  finished_at TIMESTAMPTZ
+);
+
+-- A group can have many finished orders, but only one open order.
+CREATE UNIQUE INDEX orders_one_open ON orders (group_id) WHERE finished_at IS NULL;
+
+-- Tells one user that a roommate started an order.
+CREATE TABLE notifications (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Empty (NULL) until the user has seen it.
+  read_at TIMESTAMPTZ
+);
+
+-- Makes it quick to find the newest notifications of one user.
+CREATE INDEX notifications_user_id ON notifications (user_id, id);
+
 -- One row for each product a member added to the cart.
 -- There is no group_id here because the member already tells us the group.
 CREATE TABLE cart_items (
