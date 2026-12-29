@@ -36,7 +36,8 @@ function SharedCart({
       return
     }
 
-    navigate('/bill')
+    // No slash in front, so it's added to the address we are on: /carts/5/bill.
+    navigate('bill')
   }
 
   return (

@@ -5,7 +5,7 @@ import { formatPrice } from '../utils/formatPrice.js'
 import { parsePrice } from '../utils/parsePrice.js'
 import { splitBill } from '../utils/splitBill.js'
 
-function BillPage({ cart, openWalmart }) {
+function BillPage({ groupId, cart, openWalmart }) {
   const [taxInput, setTaxInput] = useState('')
   const [walmartMessage, setWalmartMessage] = useState('')
 
@@ -31,7 +31,7 @@ function BillPage({ cart, openWalmart }) {
       <main className="mx-auto max-w-lg p-6">
         <h1 className="text-2xl font-bold">Bill</h1>
         <p className="mt-4">The cart is empty, so there is nothing to split.</p>
-        <Link to="/cart" className="mt-4 inline-block text-green-700 underline">
+        <Link to={'/carts/' + groupId} className="mt-4 inline-block text-green-700 underline">
           Back to cart
         </Link>
       </main>
@@ -80,7 +80,7 @@ function BillPage({ cart, openWalmart }) {
       <h1 className="text-2xl font-bold">Bill</h1>
 
       <div className="mt-2 flex gap-4">
-        <Link to="/cart" className="text-green-700 underline">
+        <Link to={'/carts/' + groupId} className="text-green-700 underline">
           Back to cart
         </Link>
         <button

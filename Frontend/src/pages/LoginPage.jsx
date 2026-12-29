@@ -15,7 +15,7 @@ function LoginPage({ setUser }) {
     setErrorMessage('')
 
     try {
-      // Once there is a user, App.jsx moves us to the cart.
+      // Once there is a user, App.jsx moves us to our carts.
       setUser(await logIn(email, password))
     } catch (error) {
       setErrorMessage(error.message)

@@ -1,0 +1,68 @@
+import { createLimiter } from '../services/attemptLimiter.js'
+import {
+  CODE_LENGTH,
+  createGroup,
+  findGroup,
+  findGroups,
+  joinGroup,
+} from '../services/groupService.js'
+
+const MAX_NAME_LENGTH = 50
+
+// 20 codes per user, then wait up to 15 minutes.
+const joinLimiter = createLimiter(20, 15)
+
+// requireUser runs before all of these, so req.user is always filled in.
+
+// Handles GET /api/groups
+export async function getGroups(req, res) {
+  res.json({ groups: await findGroups(req.user.id) })
+}
+
+// Handles POST /api/groups
+export async function postGroup(req, res) {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
+  if (name === '' || name.length > MAX_NAME_LENGTH) {
+    return res.status(400).json({ error: 'Cart name must be 1 to 50 characters.' })
+  }
+
+  const group = await createGroup(name, req.user.id)
+  res.status(201).json({ group })
+}
+
+// Handles POST /api/groups/join
+export async function postJoin(req, res) {
+  const inviteCode =
+    typeof req.body?.inviteCode === 'string' ? req.body.inviteCode.trim().toUpperCase() : ''
+  if (inviteCode.length !== CODE_LENGTH) {
+    return res.status(400).json({ error: 'An invite code has 6 letters and numbers.' })
+  }
+
+  // Never cleared after a success. Otherwise someone could use their own code
+  // to reset the count and keep guessing other codes.
+  if (!joinLimiter.allow(req.user.id)) {
+    return res
+      .status(429)
+      .json({ error: 'Too many attempts. Please try again in 15 minutes.' })
+  }
+
+  const group = await joinGroup(inviteCode, req.user.id)
+  if (!group) {
+    return res.status(404).json({ error: 'No cart has this code. Please check it.' })
+  }
+  res.json({ group })
+}
+
+// Handles GET /api/groups/:groupId
+export async function getGroup(req, res) {
+  // Up to 9 digits, so the number always fits in the database column.
+  const isNumber = /^\d{1,9}$/.test(req.params.groupId)
+  const group = isNumber ? await findGroup(req.params.groupId, req.user.id) : null
+
+  // The same answer for "doesn't exist" and "not yours", so nobody can find out
+  // which groups exist.
+  if (!group) {
+    return res.status(404).json({ error: "This cart doesn't exist, or you are not in it." })
+  }
+  res.json({ group })
+}

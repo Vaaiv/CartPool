@@ -12,10 +12,10 @@ const STEPS = [
 function StartButton({ isLoggedIn, text }) {
   return (
     <Link
-      to={isLoggedIn ? '/cart' : '/signup'}
+      to={isLoggedIn ? '/carts' : '/signup'}
       className="inline-block rounded-full sm:self-start lg:self-end bg-white px-12 py-4 text-center text-lg font-semibold text-ink hover:bg-basket focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-basket"
     >
-      {isLoggedIn ? 'Go to my cart' : text}
+      {isLoggedIn ? 'Go to my carts' : text}
     </Link>
   )
 }

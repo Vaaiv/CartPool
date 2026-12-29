@@ -4,10 +4,12 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import pool from './db/pool.js'
 import authRoutes from './routes/authRoutes.js'
+import groupRoutes from './routes/groupRoutes.js'
 import productRoutes from './routes/productRoutes.js'
 
 const app = express()
-const PORT = 5000
+// Hosting services choose the port themselves. On our computer it's 5000.
+const PORT = process.env.PORT || 5000
 
 // Turns JSON sent by the browser into req.body, and its cookies into req.cookies.
 app.use(express.json())
@@ -29,6 +31,7 @@ app.get('/api/health', async (req, res) => {
 // Every address starting with /api/products is handled in productRoutes.js.
 app.use('/api/products', productRoutes)
 app.use('/api/auth', authRoutes)
+app.use('/api/groups', groupRoutes)
 
 // Any error that a route didn't handle ends up here. It must come after the routes.
 app.use((error, req, res, next) => {

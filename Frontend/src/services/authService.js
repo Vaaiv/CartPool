@@ -1,21 +1,4 @@
-const GENERAL_ERROR = 'Something went wrong. Please try again.'
-
-// Sends the data to our server and returns its answer.
-// The browser saves and sends the login cookie by itself.
-async function postJson(url, data) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-
-  // If the answer isn't JSON (for example, the server is off), use an empty object.
-  const result = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new Error(result.error ?? GENERAL_ERROR)
-  }
-  return result
-}
+import { getJson, postJson } from './api.js'
 
 export async function signUp(displayName, email, password) {
   const result = await postJson('/api/auth/signup', { displayName, email, password })
@@ -28,21 +11,18 @@ export async function logIn(email, password) {
 }
 
 export async function logOut() {
-  const response = await fetch('/api/auth/logout', { method: 'POST' })
-  if (!response.ok) {
-    throw new Error(GENERAL_ERROR)
-  }
+  await postJson('/api/auth/logout', {})
 }
 
 // Returns the logged-in user, or null if nobody is logged in.
 export async function getCurrentUser() {
-  const response = await fetch('/api/auth/me')
-  if (response.status === 401) {
-    return null
+  try {
+    const result = await getJson('/api/auth/me')
+    return result.user
+  } catch (error) {
+    if (error.status === 401) {
+      return null
+    }
+    throw error
   }
-  if (!response.ok) {
-    throw new Error(GENERAL_ERROR)
-  }
-  const result = await response.json()
-  return result.user
 }

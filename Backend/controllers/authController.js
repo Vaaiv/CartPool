@@ -5,7 +5,10 @@ import {
   createUser,
   deleteSession,
 } from '../services/authService.js'
-import { allowLoginAttempt, clearLoginAttempts } from '../services/loginLimiter.js'
+import { createLimiter } from '../services/attemptLimiter.js'
+
+// 5 wrong passwords per email, then wait up to 15 minutes.
+const loginLimiter = createLimiter(5, 15)
 
 const MAX_NAME_LENGTH = 50
 const MAX_EMAIL_LENGTH = 254
@@ -75,7 +78,7 @@ export async function logIn(req, res) {
     return res.status(400).json({ error: 'Please enter your email and password.' })
   }
 
-  if (!allowLoginAttempt(email)) {
+  if (!loginLimiter.allow(email)) {
     return res
       .status(429)
       .json({ error: 'Too many attempts. Please try again in 15 minutes.' })
@@ -87,7 +90,7 @@ export async function logIn(req, res) {
     return res.status(401).json({ error: 'Wrong email or password.' })
   }
 
-  clearLoginAttempts(email)
+  loginLimiter.clear(email)
   await startSession(res, user)
   res.json({ user })
 }

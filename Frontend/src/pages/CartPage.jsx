@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import GroupHeader from '../components/groups/GroupHeader.jsx'
+import LogOutButton from '../components/LogOutButton.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import SharedCart from '../components/SharedCart.jsx'
 import { searchProducts } from '../services/productService.js'
 
 function CartPage({
+  group,
   userName,
   cart,
   addToCart,
@@ -17,7 +20,6 @@ function CartPage({
   const [isLoading, setIsLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-  const [logOutError, setLogOutError] = useState('')
 
   async function handleSearch(query) {
     setIsLoading(true)
@@ -34,15 +36,6 @@ function CartPage({
     } finally {
       // Runs whether the search worked or failed.
       setIsLoading(false)
-    }
-  }
-
-  async function handleLogOut() {
-    setLogOutError('')
-    try {
-      await onLogOut()
-    } catch {
-      setLogOutError('Could not log out. Please try again.')
     }
   }
 
@@ -72,14 +65,11 @@ function CartPage({
 
   return (
     <main className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-bold">Shared cart</h1>
-      <p>
-        Shopping as: {userName}{' '}
-        <button type="button" onClick={handleLogOut} className="ml-2 underline">
-          Log out
-        </button>
+      <GroupHeader group={group} />
+      <p className="my-4 flex flex-wrap gap-4">
+        Shopping as: {userName}
+        <LogOutButton onLogOut={onLogOut} />
       </p>
-      {logOutError !== '' && <p role="alert" className="text-red-700">{logOutError}</p>}
 
       <div className="grid gap-6 md:grid-cols-3">
         <section className="md:col-span-2">

@@ -35,17 +35,24 @@ CREATE TABLE groups (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- One row for each person in a group.
+-- Links a user to a group. One user can be in many groups, and one group has many users.
 CREATE TABLE members (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   -- ON DELETE CASCADE: deleting a group also deletes its members.
   group_id INTEGER NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
-  name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
-  joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  -- What this person is allowed to do in the group.
+  role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Nobody can join the same group twice.
+  UNIQUE (group_id, user_id)
 );
 
--- Two people in one group can't use the same name. "Sam" and "sam" count as the same.
-CREATE UNIQUE INDEX members_group_name ON members (group_id, lower(name));
+-- Makes it quick to find all groups of one user.
+CREATE INDEX members_user_id ON members (user_id);
+
+-- A group can't have two owners.
+CREATE UNIQUE INDEX members_one_owner ON members (group_id) WHERE role = 'owner';
 
 -- One row for each product a member added to the cart.
 -- There is no group_id here because the member already tells us the group.
