@@ -7,8 +7,10 @@ import {
   findGroups,
   joinGroup,
 } from '../services/groupService.js'
-import { findOpenOrder } from '../services/orderService.js'
-import { isGroupId } from '../utils/isGroupId.js'
+import { findItems } from '../services/itemService.js'
+import { findLastOrderId, findOpenOrder } from '../services/orderService.js'
+import { wasSent } from '../services/sendService.js'
+import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 50
 
@@ -72,7 +74,7 @@ export async function postJoin(req, res) {
 // Handles GET /api/groups/:groupId
 export async function getGroup(req, res) {
   const { groupId } = req.params
-  const group = isGroupId(groupId) ? await findGroup(groupId, req.user.id) : null
+  const group = isId(groupId) ? await findGroup(groupId, req.user.id) : null
 
   // The same answer for "doesn't exist" and "not yours", so nobody can find out
   // which groups exist.
@@ -82,5 +84,11 @@ export async function getGroup(req, res) {
 
   // order is null when no order is open.
   const order = await findOpenOrder(groupId, req.user.id)
-  res.json({ group: { ...group, order } })
+  if (order) {
+    order.items = await findItems(order.id, req.user.id)
+    order.wasSent = await wasSent(order.id)
+  }
+
+  const lastOrderId = await findLastOrderId(groupId)
+  res.json({ group: { ...group, order, lastOrderId } })
 }

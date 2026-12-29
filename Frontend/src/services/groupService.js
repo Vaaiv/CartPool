@@ -8,11 +8,6 @@ export async function getGroups() {
   return result.groups
 }
 
-export async function getGroup(groupId) {
-  const result = await getJson('/api/groups/' + encodeURIComponent(groupId))
-  return result.group
-}
-
 export async function createGroup(name, storeId) {
   const result = await postJson('/api/groups', { name, storeId })
   return result.group

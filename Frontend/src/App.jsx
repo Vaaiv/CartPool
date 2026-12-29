@@ -4,6 +4,7 @@ import MemberBar from './components/MemberBar.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
+import BillPage from './pages/BillPage.jsx'
 import GroupPage from './pages/GroupPage.jsx'
 import GroupsPage from './pages/GroupsPage.jsx'
 import { getCurrentUser, logOut } from './services/authService.js'
@@ -66,10 +67,10 @@ function App() {
         path="/carts"
         element={membersOnly(<GroupsPage />)}
       />
-      {/* The * lets GroupPage have pages of its own, such as /carts/5/bill. */}
+      <Route path="/carts/:groupId" element={membersOnly(<GroupPage />)} />
       <Route
-        path="/carts/:groupId/*"
-        element={membersOnly(<GroupPage userName={userName} />)}
+        path="/carts/:groupId/orders/:orderId/bill"
+        element={membersOnly(<BillPage />)}
       />
       {/* Any other address goes back to the landing page. */}
       <Route path="*" element={<Navigate to="/" replace />} />

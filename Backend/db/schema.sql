@@ -83,11 +83,12 @@ CREATE TABLE notifications (
 -- Makes it quick to find the newest notifications of one user.
 CREATE INDEX notifications_user_id ON notifications (user_id, id);
 
--- One row for each product a member added to the cart.
--- There is no group_id here because the member already tells us the group.
+-- One row for each product that a user added to an order.
+-- There is no group_id here because the order already tells us the group.
 CREATE TABLE cart_items (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  member_id INTEGER NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   walmart_id TEXT NOT NULL,
   -- Name, size and price are copied from Walmart at the moment the item is added.
   name TEXT NOT NULL,
@@ -97,5 +98,13 @@ CREATE TABLE cart_items (
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Adding the same product again raises the quantity instead of making a new row.
-  UNIQUE (member_id, walmart_id)
+  UNIQUE (order_id, user_id, walmart_id)
+);
+
+-- How many of each product in an order were already sent to Walmart.
+CREATE TABLE sent_items (
+  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  walmart_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, walmart_id)
 );

@@ -1,15 +1,22 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import PersonBill from '../components/PersonBill.jsx'
+import { usePolledData } from '../hooks/usePolledData.js'
+import { WALMART_CART_URL } from '../services/walmartLink.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { parsePrice } from '../utils/parsePrice.js'
 import { splitBill } from '../utils/splitBill.js'
 
-function BillPage({ groupId, cart, openWalmart }) {
+function BillPage() {
+  // From the address: /carts/5/orders/8/bill
+  const { groupId, orderId } = useParams()
+  const { data, errorMessage } = usePolledData(
+    '/api/groups/' + encodeURIComponent(groupId) + '/orders/' + encodeURIComponent(orderId),
+  )
   const [taxInput, setTaxInput] = useState('')
-  const [walmartMessage, setWalmartMessage] = useState('')
 
-  // Only what was changed on the bill, saved by item key.
+  // Only what was changed on the bill, saved by item id.
+  // These changes and the tax stay in this browser tab.
   const [billChanges, setBillChanges] = useState({})
 
   function changeBillItem(key, change) {
@@ -19,17 +26,23 @@ function BillPage({ groupId, cart, openWalmart }) {
     })
   }
 
-  function handleOpenWalmart() {
-    const opened = openWalmart()
-    setWalmartMessage(
-      opened ? '' : 'Your browser blocked the new tab. Allow pop-ups and try again.',
+  if (!data) {
+    return (
+      <main className="mx-auto max-w-lg p-6">
+        <p>{errorMessage === '' ? 'Loading...' : errorMessage}</p>
+        <Link to="/carts" className="mt-4 inline-block underline">
+          All my carts
+        </Link>
+      </main>
     )
   }
+
+  const { name: orderName, items: cart } = data.order
 
   if (cart.length === 0) {
     return (
       <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-2xl font-bold">Bill</h1>
+        <h1 className="text-2xl font-bold wrap-anywhere">Bill for {orderName}</h1>
         <p className="mt-4">The cart is empty, so there is nothing to split.</p>
         <Link to={'/carts/' + groupId} className="mt-4 inline-block text-green-700 underline">
           Back to cart
@@ -40,16 +53,16 @@ function BillPage({ groupId, cart, openWalmart }) {
 
   // Start with the cart items, then apply the changes made on this page.
   const billItems = cart.map((item) => {
-    const key = item.addedBy + '|' + item.productId
     const cartCents = item.priceCents * item.quantity
     const billItem = {
-      key: key,
+      key: item.id,
+      userId: item.userId,
       name: item.name,
       quantity: item.quantity,
       addedBy: item.addedBy,
       received: true,
       priceInput: (cartCents / 100).toFixed(2),
-      ...billChanges[key],
+      ...billChanges[item.id],
     }
 
     // An empty price box is a mistake here, not a free item.
@@ -77,21 +90,21 @@ function BillPage({ groupId, cart, openWalmart }) {
 
   return (
     <main className="mx-auto max-w-lg p-6">
-      <h1 className="text-2xl font-bold">Bill</h1>
+      <h1 className="text-2xl font-bold wrap-anywhere">Bill for {orderName}</h1>
 
       <div className="mt-2 flex gap-4">
         <Link to={'/carts/' + groupId} className="text-green-700 underline">
           Back to cart
         </Link>
-        <button
-          type="button"
-          onClick={handleOpenWalmart}
+        <a
+          href={WALMART_CART_URL}
+          target="_blank"
+          rel="noreferrer"
           className="text-green-700 underline"
         >
           Open Walmart cart
-        </button>
+        </a>
       </div>
-      <p role="status" className="text-red-700">{walmartMessage}</p>
 
       <p className="mt-4 text-gray-600">
         After you order, copy the tax from your final Walmart receipt.
@@ -111,9 +124,9 @@ function BillPage({ groupId, cart, openWalmart }) {
       <ul className="mt-6 grid gap-4">
         {people.map((person) => (
           <PersonBill
-            key={person.name}
+            key={person.userId}
             person={person}
-            items={billItems.filter((item) => item.addedBy === person.name)}
+            items={billItems.filter((item) => item.userId === person.userId)}
             hasError={hasError}
             changeBillItem={changeBillItem}
           />

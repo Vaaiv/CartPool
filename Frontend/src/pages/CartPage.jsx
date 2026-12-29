@@ -10,12 +10,10 @@ import { searchProducts } from '../services/productService.js'
 
 function CartPage({
   group,
-  userName,
-  cart,
+  itemError,
   addToCart,
   changeQuantity,
   removeFromCart,
-  openWalmart,
   onStartOrder,
   onFinishOrder,
 }) {
@@ -48,8 +46,11 @@ function CartPage({
       <main className="mx-auto max-w-6xl p-6">
         <GroupHeader group={group} />
         <StartOrderForm onStart={onStartOrder} />
-        {cart.length > 0 && (
-          <Link to="bill" className="mt-6 inline-block text-lg underline">
+        {group.lastOrderId && (
+          <Link
+            to={'orders/' + group.lastOrderId + '/bill'}
+            className="mt-6 inline-block text-lg underline"
+          >
             See the last bill
           </Link>
         )}
@@ -93,11 +94,11 @@ function CartPage({
         </section>
 
         <SharedCart
-          userName={userName}
-          cart={cart}
+          groupId={group.id}
+          order={group.order}
+          itemError={itemError}
           changeQuantity={changeQuantity}
           removeFromCart={removeFromCart}
-          openWalmart={openWalmart}
         />
       </div>
     </main>

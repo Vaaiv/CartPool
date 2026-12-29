@@ -16,22 +16,25 @@ export function splitEqually(cents, peopleCount) {
 export function splitBill(billItems, taxCents) {
   const receivedItems = billItems.filter((item) => item.received)
 
-  // A Set keeps each name only once.
-  const people = [...new Set(billItems.map((item) => item.addedBy))]
-  const payers = [...new Set(receivedItems.map((item) => item.addedBy))]
+  // A Set keeps each person only once. We use the id, because two roommates
+  // can have the same name.
+  const userIds = [...new Set(billItems.map((item) => item.userId))]
+  const payers = [...new Set(receivedItems.map((item) => item.userId))]
   const taxShares = splitEqually(taxCents, payers.length)
 
-  return people.map((name) => {
+  return userIds.map((userId) => {
+    const name = billItems.find((item) => item.userId === userId).addedBy
+
     let itemsCents = 0
     for (const item of receivedItems) {
-      if (item.addedBy === name) {
+      if (item.userId === userId) {
         itemsCents = itemsCents + item.finalCents
       }
     }
 
     // payers.indexOf is -1 for someone who got nothing, so they get 0.
-    const shareCents = taxShares[payers.indexOf(name)] || 0
+    const shareCents = taxShares[payers.indexOf(userId)] || 0
 
-    return { name, itemsCents, shareCents, totalCents: itemsCents + shareCents }
+    return { userId, name, itemsCents, shareCents, totalCents: itemsCents + shareCents }
   })
 }

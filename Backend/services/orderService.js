@@ -37,10 +37,12 @@ export async function startOrder(groupId, name, userId) {
 }
 
 // Returns null if the group has no open order.
+// canSend is true only for the person who started it.
 // canFinish is true for the person who started it and for the group's owner.
 export async function findOpenOrder(groupId, userId) {
   const result = await pool.query(
     `SELECT orders.id, orders.name, users.display_name AS "startedBy",
+       (orders.started_by = $2) AS "canSend",
        (orders.started_by = $2 OR members.role = 'owner') AS "canFinish"
      FROM orders
      JOIN users ON users.id = orders.started_by
@@ -49,6 +51,30 @@ export async function findOpenOrder(groupId, userId) {
     [groupId, userId],
   )
   return result.rows[0] ?? null
+}
+
+// Any order of this group, open or finished. The bill page uses it.
+// Returns null if it doesn't exist or this user is not in the group.
+export async function findOrder(groupId, orderId, userId) {
+  const result = await pool.query(
+    `SELECT orders.id, orders.name
+     FROM orders
+     JOIN members ON members.group_id = orders.group_id AND members.user_id = $3
+     WHERE orders.group_id = $1 AND orders.id = $2`,
+    [groupId, orderId, userId],
+  )
+  return result.rows[0] ?? null
+}
+
+// The newest finished order, for the "last bill" link. Null if there is none.
+export async function findLastOrderId(groupId) {
+  const result = await pool.query(
+    `SELECT id FROM orders
+     WHERE group_id = $1 AND finished_at IS NOT NULL
+     ORDER BY id DESC LIMIT 1`,
+    [groupId],
+  )
+  return result.rows[0]?.id ?? null
 }
 
 export async function finishOrder(orderId) {

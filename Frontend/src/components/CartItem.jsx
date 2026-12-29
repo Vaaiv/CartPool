@@ -1,6 +1,6 @@
 import { formatPrice } from '../utils/formatPrice.js'
 
-function CartItem({ item, isMine, changeQuantity, removeFromCart }) {
+function CartItem({ item, changeQuantity, removeFromCart }) {
   return (
     <li className="py-2">
       <div className="flex justify-between gap-2">
@@ -11,11 +11,11 @@ function CartItem({ item, isMine, changeQuantity, removeFromCart }) {
       </div>
 
       <div className="mt-1 flex items-center gap-2 text-sm">
-        {isMine && (
+        {item.isMine && (
           <button
             type="button"
             aria-label={'Decrease ' + item.name}
-            onClick={() => changeQuantity(item.productId, -1)}
+            onClick={() => changeQuantity(item.id, -1)}
             className="h-8 w-8 rounded border border-gray-300"
           >
             -
@@ -24,12 +24,12 @@ function CartItem({ item, isMine, changeQuantity, removeFromCart }) {
 
         <span>Qty {item.quantity}</span>
 
-        {isMine && (
+        {item.isMine && (
           <>
             <button
               type="button"
               aria-label={'Increase ' + item.name}
-              onClick={() => changeQuantity(item.productId, 1)}
+              onClick={() => changeQuantity(item.id, 1)}
               className="h-8 w-8 rounded border border-gray-300"
             >
               +
@@ -37,7 +37,7 @@ function CartItem({ item, isMine, changeQuantity, removeFromCart }) {
             <button
               type="button"
               aria-label={'Remove ' + item.name}
-              onClick={() => removeFromCart(item.productId)}
+              onClick={() => removeFromCart(item.id)}
               className="ml-auto p-1 text-red-700 underline"
             >
               Remove

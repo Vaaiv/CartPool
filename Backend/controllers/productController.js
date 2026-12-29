@@ -1,5 +1,5 @@
 import { findStoreId } from '../services/groupService.js'
-import { isGroupId } from '../utils/isGroupId.js'
+import { isId } from '../utils/isId.js'
 import { searchWalmart } from '../services/walmartService.js'
 
 const MAX_QUERY_LENGTH = 100
@@ -19,7 +19,7 @@ export async function getProducts(req, res) {
   }
 
   const { groupId } = req.query
-  const storeId = isGroupId(groupId) ? await findStoreId(groupId, req.user.id) : null
+  const storeId = isId(groupId) ? await findStoreId(groupId, req.user.id) : null
   if (!storeId) {
     return res.status(404).json({ error: "This cart doesn't exist, or you are not in it." })
   }

@@ -19,10 +19,22 @@ export function getJson(url) {
   return sendRequest(url)
 }
 
-export function postJson(url, data) {
+function sendJson(method, url, data) {
   return sendRequest(url, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
+}
+
+export function postJson(url, data) {
+  return sendJson('POST', url, data)
+}
+
+export function patchJson(url, data) {
+  return sendJson('PATCH', url, data)
+}
+
+export function deleteJson(url) {
+  return sendJson('DELETE', url)
 }
