@@ -1,0 +1,10 @@
+# Files that must not go into the container.
+.git
+.vscode
+.claude
+**/node_modules
+**/dist
+
+# Secrets. The host gives these to the server as settings instead.
+**/.env
+**/.env.*

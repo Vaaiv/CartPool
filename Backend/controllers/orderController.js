@@ -1,13 +1,14 @@
 import { markDone, markNotDone } from '../services/doneService.js'
 import { findStoreId } from '../services/groupService.js'
 import { findItems } from '../services/itemService.js'
-import { cancelOrder, findOrder, saveTax, startOrder } from '../services/orderService.js'
+import { cancelOrder, findOrder, saveBill, startOrder } from '../services/orderService.js'
 import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 50
 
 // $9,999.99 in cents.
-const MAX_TAX_CENTS = 999999
+const MAX_CENTS = 999999
+const MAX_PRICES = 500
 const NOT_FOUND = "This cart doesn't exist, or you are not in it."
 
 // requireUser runs before these, so req.user is always filled in.
@@ -77,13 +78,26 @@ export async function postDone(req, res) {
   res.status(204).end()
 }
 
-// Handles POST /api/groups/:groupId/orders/:orderId/tax with { taxCents: 320 }
+function isCents(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_CENTS
+}
+
+function isPriceList(value) {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_PRICES &&
+    value.every((price) => isId(String(price?.itemId)) && isCents(price.cents))
+  )
+}
+
+// Handles POST /api/groups/:groupId/orders/:orderId/bill
+// with { taxCents: 320, prices: [{ itemId: 7, cents: 499 }] }
 // This happens after ordering, so requireOpenOrder doesn't run here.
-export async function postTax(req, res) {
+export async function postBill(req, res) {
   const { groupId, orderId } = req.params
-  const taxCents = req.body?.taxCents
-  if (!Number.isInteger(taxCents) || taxCents < 0 || taxCents > MAX_TAX_CENTS) {
-    return res.status(400).json({ error: 'Enter the tax as a number, like 2.50' })
+  const { taxCents, prices } = req.body ?? {}
+  if (!isCents(taxCents) || !isPriceList(prices)) {
+    return res.status(400).json({ error: 'Enter prices as numbers, like 2.50' })
   }
 
   const order =
@@ -92,9 +106,9 @@ export async function postTax(req, res) {
     return res.status(404).json({ error: "This order doesn't exist, or it is not yours." })
   }
   if (!order.isStarter) {
-    return res.status(403).json({ error: `Only ${order.startedBy} can add the tax.` })
+    return res.status(403).json({ error: `Only ${order.startedBy} can change the bill.` })
   }
-  if (!(await saveTax(order.id, taxCents))) {
+  if (!(await saveBill(order.id, taxCents, prices))) {
     return res.status(409).json({ error: 'This cart was not ordered yet.' })
   }
   res.status(204).end()

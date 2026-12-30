@@ -12,6 +12,7 @@ export async function findItems(orderId, userId) {
        users.id AS "userId", users.display_name AS "addedBy",
        (users.id = $2) AS "isMine",
        cart_items.sent_quantity AS "sentQuantity",
+       cart_items.final_cents AS "finalCents",
        (cart_items.missing_at IS NOT NULL) AS "isMissing"
      FROM cart_items
      JOIN users ON users.id = cart_items.user_id

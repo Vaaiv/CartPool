@@ -1,3 +1,4 @@
+import { inTransaction } from '../db/inTransaction.js'
 import pool from '../db/pool.js'
 
 // PostgreSQL's code for "this breaks a UNIQUE rule".
@@ -110,7 +111,9 @@ export async function findPastOrders(groupId, userId) {
        (orders.started_by = $2) AS "isStarter",
        orders.finished_at AS "orderedAt", orders.tax_cents AS "taxCents",
        COALESCE(sum(cart_items.quantity), 0)::int AS "itemCount",
-       COALESCE(sum(cart_items.price_cents * cart_items.quantity), 0)::int AS "totalCents"
+       COALESCE(sum(
+         COALESCE(cart_items.final_cents, cart_items.price_cents * cart_items.quantity)
+       ), 0)::int AS "totalCents"
      FROM orders
      JOIN users ON users.id = orders.started_by
      LEFT JOIN cart_items ON cart_items.order_id = orders.id
@@ -171,13 +174,28 @@ export async function cancelOrder(orderId, userId) {
   }
 }
 
-// Saves the tax from the Walmart receipt, so everyone sees the same bill.
+// Saves the tax and the changed prices from the Walmart receipt, so everyone sees
+// the same bill. In one transaction, so a bill is never half saved.
 // Returns false if the order was never placed on Walmart.
-export async function saveTax(orderId, taxCents) {
-  const result = await pool.query(
-    `UPDATE orders SET tax_cents = $2
-     WHERE id = $1 AND finished_at IS NOT NULL AND sent_at IS NOT NULL`,
-    [orderId, taxCents],
-  )
-  return result.rowCount > 0
+export function saveBill(orderId, taxCents, prices) {
+  return inTransaction(async (client) => {
+    const result = await client.query(
+      `UPDATE orders SET tax_cents = $2
+       WHERE id = $1 AND finished_at IS NOT NULL AND sent_at IS NOT NULL`,
+      [orderId, taxCents],
+    )
+    if (result.rowCount === 0) {
+      return false
+    }
+
+    for (const price of prices) {
+      // order_id makes sure nobody changes an item of another order.
+      await client.query('UPDATE cart_items SET final_cents = $3 WHERE id = $1 AND order_id = $2', [
+        price.itemId,
+        orderId,
+        price.cents,
+      ])
+    }
+    return true
+  })
 }

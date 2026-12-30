@@ -96,6 +96,9 @@ CREATE TABLE cart_items (
   sent_quantity INTEGER NOT NULL DEFAULT 0 CHECK (sent_quantity >= 0),
   -- Filled in when the starter could not find this item in their Walmart cart.
   missing_at TIMESTAMPTZ,
+  -- What this row really cost on the receipt, for all of them together.
+  -- Empty (NULL) means the price did not change.
+  final_cents INTEGER CHECK (final_cents BETWEEN 0 AND 999999),
   -- Adding the same product again raises the quantity instead of making a new row.
   UNIQUE (order_id, user_id, walmart_id)
 );

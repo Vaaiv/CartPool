@@ -13,10 +13,10 @@ import {
 import { deleteItem, patchItem, postItem } from '../controllers/itemController.js'
 import {
   getOrder,
+  postBill,
   postCancelOrder,
   postDone,
   postOrder,
-  postTax,
 } from '../controllers/orderController.js'
 import { requireOpenOrder } from '../middleware/requireOpenOrder.js'
 import { requireUser } from '../middleware/requireUser.js'
@@ -51,7 +51,7 @@ router.post('/:groupId/orders/:orderId/finish', starterOnly, postFinish)
 router.post('/:groupId/orders/:orderId/ask-time', requireOpenOrder, postAskTime)
 
 // On the bill, after ordering. These two check the starter themselves.
-router.post('/:groupId/orders/:orderId/tax', postTax)
+router.post('/:groupId/orders/:orderId/bill', postBill)
 router.post('/:groupId/orders/:orderId/items/:itemId/received', postReceived)
 
 export default router

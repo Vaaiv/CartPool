@@ -7,10 +7,13 @@ import authRoutes from './routes/authRoutes.js'
 import groupRoutes from './routes/groupRoutes.js'
 import notificationRoutes from './routes/notificationRoutes.js'
 import productRoutes from './routes/productRoutes.js'
+import { serveWebsite } from './website.js'
 
 const app = express()
 // Hosting services choose the port themselves. On our computer it's 5000.
 const PORT = process.env.PORT || 5000
+// The Dockerfile sets this to production. On our computer it's empty.
+const isOnline = process.env.NODE_ENV === 'production'
 
 // Turns JSON sent by the browser into req.body, and its cookies into req.cookies.
 app.use(express.json())
@@ -35,6 +38,11 @@ app.use('/api/auth', authRoutes)
 app.use('/api/groups', groupRoutes)
 app.use('/api/notifications', notificationRoutes)
 
+// On our computer Vite shows the website. Online, this server does it too.
+if (isOnline) {
+  serveWebsite(app)
+}
+
 // Any error that a route didn't handle ends up here. It must come after the routes.
 app.use((error, req, res, next) => {
   // For example, the browser sent broken JSON.
@@ -47,10 +55,17 @@ app.use((error, req, res, next) => {
 })
 
 // 'localhost' means only this computer can reach the server.
-app.listen(PORT, 'localhost', (error) => {
+// 0.0.0.0 means everyone can, which is what we want online.
+const server = app.listen(PORT, isOnline ? '0.0.0.0' : 'localhost', (error) => {
   if (error) {
     console.error('Server could not start:', error.message)
     process.exit(1)
   }
-  console.log('Server running on http://localhost:' + PORT)
+  console.log('Server running on port ' + PORT)
+})
+
+// The host sends SIGTERM before it stops this server, for example after an update.
+// Finish the requests that are still running, then stop.
+process.on('SIGTERM', () => {
+  server.close(() => process.exit(0))
 })

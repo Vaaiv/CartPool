@@ -15,7 +15,8 @@ export async function setDone(groupId, orderId, isDone) {
   await postJson('/api/groups/' + groupId + '/orders/' + orderId + '/done', { isDone })
 }
 
-// Saves the tax for everyone. Then the order moves to the past carts.
-export async function saveTax(groupId, orderId, taxCents) {
-  await postJson('/api/groups/' + groupId + '/orders/' + orderId + '/tax', { taxCents })
+// Saves the bill for everyone. Then the order moves to the past carts.
+// prices has only the changed ones, like [{ itemId: 7, cents: 499 }].
+export async function saveBill(groupId, orderId, taxCents, prices) {
+  await postJson('/api/groups/' + groupId + '/orders/' + orderId + '/bill', { taxCents, prices })
 }

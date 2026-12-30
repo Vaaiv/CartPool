@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import PageMessage from '../components/PageMessage.jsx'
 import PersonBill from '../components/PersonBill.jsx'
 import SendAgain from '../components/orders/SendAgain.jsx'
-import TaxForm from '../components/orders/TaxForm.jsx'
+import BillForm from '../components/orders/BillForm.jsx'
 import { useAction } from '../hooks/useAction.js'
 import { usePolledData } from '../hooks/usePolledData.js'
 import { WALMART_CART_URL } from '../services/walmartLink.js'
@@ -22,8 +22,7 @@ function BillPage() {
   // null means the starter did not type anything yet, so we show the saved tax.
   const [typedTax, setTypedTax] = useState(null)
 
-  // Only what was changed on the bill, saved by item id.
-  // Changed prices stay in this browser tab.
+  // Prices typed on this page, by item id. They reach the server with "Save bill".
   const [billChanges, setBillChanges] = useState({})
 
   function changeBillItem(key, change) {
@@ -74,14 +73,15 @@ function BillPage() {
 
   // Start with the cart items, then apply the changes made on this page.
   const billItems = cart.map((item) => {
-    const cartCents = item.priceCents * item.quantity
+    const savedCents = item.finalCents ?? item.priceCents * item.quantity
     const billItem = {
       key: item.id,
       userId: item.userId,
       name: item.name,
       quantity: item.quantity,
       addedBy: item.addedBy,
-      priceInput: (cartCents / 100).toFixed(2),
+      priceInput: (savedCents / 100).toFixed(2),
+      savedCents,
       ...billChanges[item.id],
       received: !item.isMissing,
     }
@@ -101,6 +101,12 @@ function BillPage() {
     taxCents === null ||
     billItems.some((item) => item.received && item.finalCents === null)
   const nothingReceived = billItems.every((item) => !item.received)
+
+  // Prices that are different from what the server has.
+  const newPrices = billItems
+    .filter((item) => item.received && item.finalCents !== null)
+    .filter((item) => item.finalCents !== item.savedCents)
+    .map((item) => ({ itemId: item.key, cents: item.finalCents }))
 
   const people = splitBill(billItems, hasError ? 0 : taxCents)
 
@@ -132,12 +138,14 @@ function BillPage() {
             className="card p-5 sm:p-6 lg:sticky lg:top-6"
           >
             {isStarter && isClosed ? (
-              <TaxForm
+              <BillForm
                 groupId={groupId}
                 orderId={orderId}
                 savedCents={savedTaxCents}
                 taxInput={taxInput}
                 setTaxInput={setTypedTax}
+                newPrices={newPrices}
+                hasError={hasError}
                 onSaved={reload}
               />
             ) : (
@@ -160,10 +168,7 @@ function BillPage() {
             <p className="mt-4 text-muted wrap-anywhere">
               {isStarter
                 ? 'Untick items that did not arrive. The person who added them is notified and does not pay for them.'
-                : `Only ${startedBy} can untick items that did not arrive.`}
-            </p>
-            <p className="mt-3 text-sm text-muted">
-              If you change a price, only you see it, and reloading the page clears it.
+                : `Only ${startedBy} can change prices and untick items that did not arrive.`}
             </p>
 
             <p role="alert" className="mt-4 font-semibold text-red-700 empty:hidden">
@@ -197,6 +202,7 @@ function BillPage() {
                 hasError={hasError}
                 changeBillItem={changeBillItem}
                 changeReceived={changeReceived}
+                canChangePrice={isStarter && isClosed}
                 canChangeReceived={isStarter && isClosed && !receivedAction.isBusy}
               />
             ))}

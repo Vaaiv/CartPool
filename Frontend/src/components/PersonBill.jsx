@@ -9,6 +9,7 @@ function PersonBill({
   hasError,
   changeBillItem,
   changeReceived,
+  canChangePrice,
   canChangeReceived,
 }) {
   // Don't show amounts while a typed price is not valid.
@@ -32,6 +33,7 @@ function PersonBill({
             item={item}
             changeBillItem={changeBillItem}
             changeReceived={changeReceived}
+            canChangePrice={canChangePrice}
             canChangeReceived={canChangeReceived}
           />
         ))}
