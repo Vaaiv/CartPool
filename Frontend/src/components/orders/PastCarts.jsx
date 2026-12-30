@@ -1,15 +1,15 @@
 import { Link } from 'react-router'
 import { formatPrice } from '../../utils/formatPrice.js'
 
-// Every cart that was ordered, newest first. Each one opens its bill.
+// Every cart that was ordered and has its tax, newest first. Each one opens its bill.
 function PastCarts({ orders }) {
   if (orders.length === 0) {
     return null
   }
 
   return (
-    <section aria-labelledby="past-carts" className="mt-16">
-      <h2 id="past-carts" className="font-display text-4xl leading-[1.05]">
+    <section aria-labelledby="past-carts" className="mt-12">
+      <h2 id="past-carts" className="text-2xl font-bold tracking-tight">
         Past carts
       </h2>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -17,21 +17,21 @@ function PastCarts({ orders }) {
           <li key={order.id}>
             <Link
               to={'orders/' + order.id + '/bill'}
-              className="flex h-full flex-col bg-white p-5 text-ink hover:bg-basket focus-visible:outline-4 focus-visible:outline-basket"
+              className="card flex h-full flex-col p-5 hover:border-brand"
             >
-              <span className="font-display text-2xl leading-[1.1] wrap-anywhere">{order.name}</span>
-              <span className="mt-1 wrap-anywhere">
+              <span className="text-lg leading-snug font-bold wrap-anywhere">{order.name}</span>
+              <span className="mt-1 text-muted wrap-anywhere">
                 Ordered by {order.startedBy} on {new Date(order.orderedAt).toLocaleDateString()}
               </span>
               <span className="mt-auto flex items-end justify-between gap-4 pt-4">
                 <span>
-                  {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}, before tax
+                  {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}, with tax
                 </span>
-                <span className="font-display text-3xl tabular-nums">
-                  {formatPrice(order.totalCents)}
+                <span className="text-xl font-bold tabular-nums">
+                  {formatPrice(order.totalCents + order.taxCents)}
                 </span>
               </span>
-              <span className="mt-2 font-semibold underline">See the bill</span>
+              <span className="mt-2 font-semibold text-brand underline">See the bill</span>
             </Link>
           </li>
         ))}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 // The shared look of the "Make a cart" and "Join a cart" forms.
 // The text boxes come in as children.
-function GroupForm({ title, text, buttonText, className, onSend, children }) {
+function GroupForm({ title, text, buttonText, onSend, children }) {
   const [errorMessage, setErrorMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
 
@@ -21,14 +21,14 @@ function GroupForm({ title, text, buttonText, className, onSend, children }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className={'p-6 text-ink sm:p-8 ' + className}>
-      <h2 className="font-display text-4xl leading-[1.05]">{title}</h2>
-      <p className="mt-2 mb-5">{text}</p>
+    <form onSubmit={handleSubmit} className="card p-6 sm:p-8">
+      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+      <p className="mt-2 mb-5 text-muted">{text}</p>
 
       <div className="space-y-5">{children}</div>
 
       {errorMessage !== '' && (
-        <p role="alert" className="mt-3 font-semibold text-red-800">
+        <p role="alert" className="mt-3 font-semibold text-red-700">
           {errorMessage}
         </p>
       )}
@@ -36,7 +36,7 @@ function GroupForm({ title, text, buttonText, className, onSend, children }) {
       <button
         type="submit"
         disabled={isSending}
-        className="pill pill-on-light mt-5 w-full bg-ink px-8 py-4 text-lg text-white hover:bg-brand disabled:opacity-60"
+        className="button button-main mt-6 w-full py-3"
       >
         {isSending ? 'Please wait...' : buttonText}
       </button>

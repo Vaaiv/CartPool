@@ -63,26 +63,20 @@ CREATE TABLE orders (
   started_by INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
   started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Empty (NULL) until the starter sends the items to Walmart to check them.
+  -- Cancelling empties it again, so a finished order with sent_at was really ordered.
+  sent_at TIMESTAMPTZ,
+  -- Until when people can add something instead of a missing item.
+  deadline_at TIMESTAMPTZ,
   -- Empty (NULL) while the order is still open. Ordering or cancelling fills it in.
-  finished_at TIMESTAMPTZ
+  finished_at TIMESTAMPTZ,
+  -- From the Walmart receipt. Empty (NULL) until the starter saves it on the bill.
+  -- 0 means there was no tax.
+  tax_cents INTEGER CHECK (tax_cents BETWEEN 0 AND 999999)
 );
 
 -- A group can have many finished orders, but only one open order.
 CREATE UNIQUE INDEX orders_one_open ON orders (group_id) WHERE finished_at IS NULL;
-
--- Tells one user that a roommate started or cancelled an order.
-CREATE TABLE notifications (
-  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
-  kind TEXT NOT NULL DEFAULT 'started' CHECK (kind IN ('started', 'cancelled')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  -- Empty (NULL) until the user has seen it.
-  read_at TIMESTAMPTZ
-);
-
--- Makes it quick to find the newest notifications of one user.
-CREATE INDEX notifications_user_id ON notifications (user_id, id);
 
 -- One row for each product that a user added to an order.
 -- There is no group_id here because the order already tells us the group.
@@ -98,15 +92,46 @@ CREATE TABLE cart_items (
   price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- How many of these were already sent to Walmart. The rest is new.
+  sent_quantity INTEGER NOT NULL DEFAULT 0 CHECK (sent_quantity >= 0),
+  -- Filled in when the starter could not find this item in their Walmart cart.
+  missing_at TIMESTAMPTZ,
   -- Adding the same product again raises the quantity instead of making a new row.
   UNIQUE (order_id, user_id, walmart_id)
 );
 
--- What was sent to Walmart when the order was placed.
--- An order with rows here was really ordered. A cancelled order has none.
-CREATE TABLE sent_items (
+-- Tells one user about something that happened in an order.
+CREATE TABLE notifications (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
-  walmart_id TEXT NOT NULL,
-  quantity INTEGER NOT NULL CHECK (quantity > 0),
-  PRIMARY KEY (order_id, walmart_id)
+  kind TEXT NOT NULL DEFAULT 'started'
+    CHECK (kind IN (
+      'started', 'cancelled', 'missing', 'more_time', 'time_added', 'not_received', 'all_done'
+    )),
+  -- Who asked for more time, and which item is missing. Empty for the other kinds.
+  from_user_id INTEGER REFERENCES users (id) ON DELETE CASCADE,
+  cart_item_id INTEGER REFERENCES cart_items (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Empty (NULL) until the user has seen it.
+  read_at TIMESTAMPTZ
+);
+
+-- Makes it quick to find the newest notifications of one user.
+CREATE INDEX notifications_user_id ON notifications (user_id, id);
+
+-- People who asked for more time to replace a missing item.
+CREATE TABLE time_requests (
+  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  -- One open request per person, so nobody can flood the starter.
+  PRIMARY KEY (order_id, user_id)
+);
+
+-- People who pressed "I'm done adding". Adding another item removes the row.
+-- Someone in here without any items said "Nothing for me, thanks".
+CREATE TABLE done_adding (
+  order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  PRIMARY KEY (order_id, user_id)
 );

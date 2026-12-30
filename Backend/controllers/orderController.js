@@ -1,9 +1,13 @@
+import { markDone, markNotDone } from '../services/doneService.js'
 import { findStoreId } from '../services/groupService.js'
 import { findItems } from '../services/itemService.js'
-import { cancelOrder, findOrder, startOrder } from '../services/orderService.js'
+import { cancelOrder, findOrder, saveTax, startOrder } from '../services/orderService.js'
 import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 50
+
+// $9,999.99 in cents.
+const MAX_TAX_CENTS = 999999
 const NOT_FOUND = "This cart doesn't exist, or you are not in it."
 
 // requireUser runs before these, so req.user is always filled in.
@@ -53,6 +57,45 @@ export async function postCancelOrder(req, res) {
   const isCancelled = await cancelOrder(req.order.id, req.user.id)
   if (!isCancelled) {
     return res.status(409).json({ error: 'This cart was already ordered or cancelled.' })
+  }
+  res.status(204).end()
+}
+
+// Handles POST /api/groups/:groupId/orders/:orderId/done with { isDone: true }
+// Everyone says this for themselves. requireOpenOrder runs first.
+export async function postDone(req, res) {
+  const isDone = req.body?.isDone
+  if (typeof isDone !== 'boolean') {
+    return res.status(400).json({ error: 'The request could not be read.' })
+  }
+
+  if (!isDone) {
+    await markNotDone(req.order.id, req.user.id)
+  } else if (!(await markDone(req.order.id, req.user.id))) {
+    return res.status(409).json({ error: 'This cart was already ordered or cancelled.' })
+  }
+  res.status(204).end()
+}
+
+// Handles POST /api/groups/:groupId/orders/:orderId/tax with { taxCents: 320 }
+// This happens after ordering, so requireOpenOrder doesn't run here.
+export async function postTax(req, res) {
+  const { groupId, orderId } = req.params
+  const taxCents = req.body?.taxCents
+  if (!Number.isInteger(taxCents) || taxCents < 0 || taxCents > MAX_TAX_CENTS) {
+    return res.status(400).json({ error: 'Enter the tax as a number, like 2.50' })
+  }
+
+  const order =
+    isId(groupId) && isId(orderId) ? await findOrder(groupId, orderId, req.user.id) : null
+  if (!order) {
+    return res.status(404).json({ error: "This order doesn't exist, or it is not yours." })
+  }
+  if (!order.isStarter) {
+    return res.status(403).json({ error: `Only ${order.startedBy} can add the tax.` })
+  }
+  if (!(await saveTax(order.id, taxCents))) {
+    return res.status(409).json({ error: 'This cart was not ordered yet.' })
   }
   res.status(204).end()
 }

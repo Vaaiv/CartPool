@@ -41,7 +41,40 @@ export async function startOrder(groupId, name, userId) {
 export async function findOpenOrder(groupId, userId) {
   const result = await pool.query(
     `SELECT orders.id, orders.name, users.display_name AS "startedBy",
-       (orders.started_by = $2) AS "isStarter"
+       orders.started_by AS "starterId", (orders.started_by = $2) AS "isStarter",
+       (orders.sent_at IS NOT NULL) AS "isSent",
+       -- Seconds, not a time, because the clock on a phone can be wrong.
+       CASE WHEN orders.deadline_at IS NOT NULL
+         THEN GREATEST(0, EXTRACT(EPOCH FROM orders.deadline_at - now()))::int
+       END AS "secondsLeft",
+       (orders.sent_at IS NULL OR orders.started_by = $2 OR orders.deadline_at > now())
+         IS TRUE AS "canAdd",
+       ARRAY(
+         SELECT asker.display_name FROM time_requests
+         JOIN users AS asker ON asker.id = time_requests.user_id
+         WHERE time_requests.order_id = orders.id ORDER BY asker.display_name
+       ) AS "timeRequests",
+       EXISTS (
+         SELECT 1 FROM time_requests WHERE order_id = orders.id AND user_id = $2
+       ) AS "hasAskedForTime",
+       -- Everyone in the group, and if they are done adding.
+       (
+         SELECT json_agg(json_build_object(
+           'userId', users.id,
+           'name', users.display_name,
+           'isMe', users.id = $2,
+           'isDone', done_adding.user_id IS NOT NULL,
+           'hasItems', EXISTS (
+             SELECT 1 FROM cart_items
+             WHERE cart_items.order_id = orders.id AND cart_items.user_id = users.id
+           )
+         ) ORDER BY everyone.joined_at, everyone.id)
+         FROM members AS everyone
+         JOIN users ON users.id = everyone.user_id
+         LEFT JOIN done_adding ON done_adding.order_id = orders.id
+           AND done_adding.user_id = everyone.user_id
+         WHERE everyone.group_id = orders.group_id
+       ) AS "people"
      FROM orders
      JOIN users ON users.id = orders.started_by
      JOIN members ON members.group_id = orders.group_id AND members.user_id = $2
@@ -55,10 +88,12 @@ export async function findOpenOrder(groupId, userId) {
 // Returns null if it doesn't exist or this user is not in the group.
 export async function findOrder(groupId, orderId, userId) {
   const result = await pool.query(
-    `SELECT orders.id, orders.name,
+    `SELECT orders.id, orders.name, users.display_name AS "startedBy",
        (orders.started_by = $3) AS "isStarter",
-       (orders.finished_at IS NOT NULL) AS "isClosed"
+       (orders.finished_at IS NOT NULL) AS "isClosed",
+       orders.tax_cents AS "taxCents"
      FROM orders
+     JOIN users ON users.id = orders.started_by
      JOIN members ON members.group_id = orders.group_id AND members.user_id = $3
      WHERE orders.group_id = $1 AND orders.id = $2`,
     [groupId, orderId, userId],
@@ -66,22 +101,25 @@ export async function findOrder(groupId, orderId, userId) {
   return result.rows[0] ?? null
 }
 
-// Every order that was sent to Walmart, newest first.
-// Cancelled orders have nothing in sent_items, so they are left out.
-export async function findPastOrders(groupId) {
+// Every order that was placed on Walmart, newest first.
+// Cancelled orders have no sent_at, so they are left out. Missing items don't count.
+// taxCents is null while the starter still has to add the tax.
+export async function findPastOrders(groupId, userId) {
   const result = await pool.query(
     `SELECT orders.id, orders.name, users.display_name AS "startedBy",
-       orders.finished_at AS "orderedAt",
+       (orders.started_by = $2) AS "isStarter",
+       orders.finished_at AS "orderedAt", orders.tax_cents AS "taxCents",
        COALESCE(sum(cart_items.quantity), 0)::int AS "itemCount",
        COALESCE(sum(cart_items.price_cents * cart_items.quantity), 0)::int AS "totalCents"
      FROM orders
      JOIN users ON users.id = orders.started_by
      LEFT JOIN cart_items ON cart_items.order_id = orders.id
+       AND cart_items.missing_at IS NULL
      WHERE orders.group_id = $1 AND orders.finished_at IS NOT NULL
-       AND EXISTS (SELECT 1 FROM sent_items WHERE sent_items.order_id = orders.id)
+       AND orders.sent_at IS NOT NULL
      GROUP BY orders.id, users.display_name
      ORDER BY orders.finished_at DESC, orders.id DESC`,
-    [groupId],
+    [groupId, userId],
   )
   return result.rows
 }
@@ -95,7 +133,7 @@ export async function cancelOrder(orderId, userId) {
     await client.query('BEGIN')
     // This also locks the order, so nobody can add an item or place it meanwhile.
     const result = await client.query(
-      `UPDATE orders SET finished_at = now()
+      `UPDATE orders SET finished_at = now(), sent_at = NULL, deadline_at = NULL
        WHERE id = $1 AND finished_at IS NULL
        RETURNING group_id AS "groupId"`,
       [orderId],
@@ -105,13 +143,24 @@ export async function cancelOrder(orderId, userId) {
       return false
     }
 
-    await client.query('DELETE FROM cart_items WHERE order_id = $1', [orderId])
-    await client.query('DELETE FROM sent_items WHERE order_id = $1', [orderId])
     await client.query(
       `INSERT INTO notifications (user_id, order_id, kind)
-       SELECT user_id, $1, 'cancelled' FROM members WHERE group_id = $2 AND user_id <> $3`,
+       SELECT user_id, $1, 'cancelled' FROM members
+       WHERE group_id = $2 AND user_id <> $3
+         -- Done without any items means "nothing for me", so don't bother them.
+         AND NOT (
+           EXISTS (SELECT 1 FROM done_adding WHERE order_id = $1 AND user_id = members.user_id)
+           AND NOT EXISTS (SELECT 1 FROM cart_items WHERE order_id = $1 AND user_id = members.user_id)
+         )`,
       [orderId, result.rows[0].groupId, userId],
     )
+    // After the notifications, because those look at who has items.
+    await client.query('DELETE FROM cart_items WHERE order_id = $1', [orderId])
+    await client.query('DELETE FROM time_requests WHERE order_id = $1', [orderId])
+    // "You can order now" is not true for a cancelled order.
+    await client.query("DELETE FROM notifications WHERE order_id = $1 AND kind = 'all_done'", [
+      orderId,
+    ])
     await client.query('COMMIT')
     return true
   } catch (error) {
@@ -120,4 +169,15 @@ export async function cancelOrder(orderId, userId) {
   } finally {
     client.release()
   }
+}
+
+// Saves the tax from the Walmart receipt, so everyone sees the same bill.
+// Returns false if the order was never placed on Walmart.
+export async function saveTax(orderId, taxCents) {
+  const result = await pool.query(
+    `UPDATE orders SET tax_cents = $2
+     WHERE id = $1 AND finished_at IS NOT NULL AND sent_at IS NOT NULL`,
+    [orderId, taxCents],
+  )
+  return result.rowCount > 0
 }

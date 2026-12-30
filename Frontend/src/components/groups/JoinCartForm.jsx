@@ -10,7 +10,6 @@ function JoinCartForm({ onJoin }) {
       title="Join a cart"
       text="Ask the roommate who made the cart for its code."
       buttonText="Join cart"
-      className="bg-white"
       onSend={() => onJoin(inviteCode)}
     >
       <TextField

@@ -1,62 +1,115 @@
 @import "tailwindcss";
 
-/* The heavy headline font. The file is in our own project, in public/fonts. */
+/* One font for the whole site. The file is in our own project, in public/fonts.
+   It is a variable font: one file holds every weight from light to black. */
 @font-face {
-  font-family: "Anton";
-  src: url("/fonts/anton.woff2") format("woff2");
+  font-family: "Figtree";
+  src: url("/fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
   font-display: swap;
 }
 
-/* CartPool's colors and headline font. Tailwind turns these into classes
-   such as bg-brand, text-ink and font-display. */
+/* CartPool's colors. Tailwind turns these into classes
+   such as bg-brand, text-ink and border-line. */
 @theme {
-  --font-display: "Anton", "Impact", sans-serif;
-  --color-brand: #00853f;
-  --color-ink: #0c140f;
-  --color-basket: #ffc629;
+  --font-sans: "Figtree", "Segoe UI", system-ui, sans-serif;
+
+  --color-brand: #0f5c3f; /* deep green: top bar, main buttons, links */
+  --color-mint: #e4f0e9; /* soft green: gentle highlights */
+  --color-ink: #17231d; /* text */
+  --color-muted: #526159; /* less important text */
+  --color-canvas: #f3f6f3; /* page background */
+  --color-line: #d3dcd6; /* borders */
+  --color-basket: #f5c542; /* yellow: only for small things that need attention */
 
   /* Starts fast and ends softly, so movement feels quick. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
-  /* The landing page basket slides in once: animate-slide-in */
-  --animate-slide-in: slide-in 700ms var(--ease-out) both;
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
 
-  @keyframes slide-in {
-    from {
-      opacity: 0;
-      transform: translateX(40%);
-    }
+  a,
+  button {
+    outline-offset: 2px;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--color-basket);
+    box-shadow: 0 0 0 2px var(--color-ink);
   }
 }
 
-/* The shape and behavior every round button shares.
-   Each button adds its own colors and size. */
+/* Looks that many pages share. */
 @layer components {
-  .pill {
-    border-radius: 9999px;
+  .card {
+    background: white;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+
+  .button {
+    display: inline-block;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    padding: 0.625rem 1.25rem;
     font-weight: 600;
+    text-align: center;
     transition:
       background-color 150ms ease,
-      color 150ms ease,
       transform 120ms var(--ease-out);
   }
 
   /* A small press, so the button feels like it heard you. */
-  .pill:active:not(:disabled) {
-    transform: scale(0.97);
+  .button:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
-  .pill:disabled {
+  .button:disabled {
     cursor: not-allowed;
   }
 
-  .pill:focus-visible {
-    outline: 4px solid var(--color-basket);
-    outline-offset: 2px;
+  /* The main action */
+  .button-main {
+    background: var(--color-brand);
+    color: white;
   }
 
-  /* On yellow or white, a yellow outline can't be seen. */
-  .pill-on-light:focus-visible {
-    outline-color: var(--color-brand);
+  .button-main:hover {
+    background: var(--color-ink);
+  }
+
+  .button-main:disabled {
+    background: #dfe5e1;
+    color: var(--color-muted);
+  }
+
+  /* Every other action */
+  .button-quiet {
+    background: white;
+    border-color: #8b9a91;
+    color: var(--color-ink);
+  }
+
+  .button-quiet:hover {
+    background: var(--color-mint);
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid #7d8c83;
+    border-radius: 0.625rem;
+    background: white;
+    padding: 0.625rem 0.875rem;
+    color: var(--color-ink);
+  }
+
+  .field:focus {
+    outline: 3px solid var(--color-brand);
+    outline-offset: -1px;
   }
 }

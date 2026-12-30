@@ -16,12 +16,12 @@ function SearchBar({ onSearch, isLoading }) {
         placeholder="Search products, like milk"
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
-        className="min-w-0 flex-1 rounded-full border-2 border-ink bg-white px-5 py-3 text-lg text-ink focus:outline-4 focus:outline-basket"
+        className="field min-w-0 flex-1"
       />
       <button
         type="submit"
         disabled={isLoading}
-        className="pill bg-ink px-6 py-3 text-lg text-white hover:bg-basket hover:text-ink disabled:opacity-60"
+        className="button button-main"
       >
         Search
       </button>

@@ -75,6 +75,7 @@ function GroupContent({ groupId }) {
       }
       onStartOrder={handleStartOrder}
       onCancelOrder={handleCancelOrder}
+      onChange={reload}
     />
   )
 }

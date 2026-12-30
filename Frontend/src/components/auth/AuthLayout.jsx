@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
-import BasketArt from '../landing/BasketArt.jsx'
-import SpeedLines from '../landing/SpeedLines.jsx'
+import Logo from '../Logo.jsx'
 
 // The shared look of the sign up and log in pages.
 // The form itself comes in as children.
@@ -12,17 +11,16 @@ function AuthLayout({ title, errorMessage, isSending, buttonText, onSubmit, foot
   }
 
   return (
-    <main className="relative flex min-h-svh flex-col overflow-hidden bg-brand p-6 text-ink sm:p-10">
-      <SpeedLines />
-      <BasketArt className="absolute top-1/2 left-[-6%] hidden w-[min(58%,115vh)] -translate-y-1/2 lg:block" />
+    <main className="flex min-h-svh flex-col">
+      <header className="bg-brand px-6 py-4 text-white sm:px-10">
+        <Link to="/">
+          <Logo />
+        </Link>
+      </header>
 
-      <Link to="/" className="relative self-start font-display text-3xl text-white">
-        CartPool
-      </Link>
-
-      <div className="relative flex grow items-center justify-center py-8 lg:justify-end lg:pr-[4%]">
-        <div className="w-full max-w-md bg-white p-6 sm:p-10">
-          <h1 className="font-display text-5xl leading-[1.05]">{title}</h1>
+      <div className="flex grow items-start justify-center p-6 sm:items-center sm:p-10">
+        <div className="card w-full max-w-md p-6 sm:p-9">
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             {children}
@@ -33,16 +31,15 @@ function AuthLayout({ title, errorMessage, isSending, buttonText, onSubmit, foot
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={isSending}
-              className="pill pill-on-light w-full bg-ink px-8 py-4 text-lg text-white hover:bg-brand disabled:opacity-60"
-            >
+            <button type="submit" disabled={isSending} className="button button-main w-full py-3">
               {isSending ? 'Please wait...' : buttonText}
             </button>
           </form>
 
           <p className="mt-6">{footer}</p>
+          <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
+            CartPool never asks for your card or your Walmart password.
+          </p>
         </div>
       </div>
     </main>

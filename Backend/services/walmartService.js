@@ -1,19 +1,46 @@
+import { readSearch, saveSearch } from './searchCache.js'
+
 const SERPAPI_URL = 'https://serpapi.com/search.json'
-const TIMEOUT_MS = 10 * 1000 // 10 seconds
-const CACHE_TIME_MS = 60 * 60 * 1000 // 1 hour
+const TIMEOUT_MS = 20 * 1000 // 20 seconds. Some searches really take over 10.
+const FRESH_MS = 6 * 60 * 60 * 1000 // 6 hours
 
-// Remembers recent searches. It is emptied when the server restarts.
-const cache = new Map()
+// Searches that are waiting for Walmart right now.
+const running = new Map()
 
-// Returns a list of products with the prices of one store. Throws an error if the search fails.
-export async function searchWalmart(query, storeId) {
-  // Prices differ by store, so the store is part of the key.
-  const cacheKey = query.toLowerCase() + '|' + storeId
-  const saved = cache.get(cacheKey)
-  if (saved && Date.now() < saved.expiresAt) {
-    return saved.products
+// "Milk " and "milk" are the same search, so they share one saved result.
+export function cleanQuery(query) {
+  return query.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+// Returns { products, isOld }. Saved results come back at once, even old ones.
+// isOld tells the browser to ask again with mustBeFresh, to get today's prices.
+// Throws an error if the search fails.
+export async function searchWalmart(query, storeId, mustBeFresh = false) {
+  const searchText = cleanQuery(query)
+  const saved = await readSearch(searchText, storeId)
+  const isOld = saved !== null && Date.now() - saved.savedAt > FRESH_MS
+
+  if (saved && (!isOld || !mustBeFresh)) {
+    return { products: saved.products, isOld }
   }
 
+  // If two people search the same thing at once, both wait for one search.
+  const key = storeId + ':' + searchText
+  if (!running.has(key)) {
+    const search = fetchAndSave(searchText, storeId).finally(() => running.delete(key))
+    running.set(key, search)
+  }
+  return { products: await running.get(key), isOld: false }
+}
+
+async function fetchAndSave(query, storeId) {
+  const products = await fetchFromWalmart(query, storeId)
+  await saveSearch(query, storeId, products)
+  return products
+}
+
+// The slow part: asks Walmart through SerpApi. Each call uses up our monthly limit.
+async function fetchFromWalmart(query, storeId) {
   // URLSearchParams safely handles spaces and symbols like &.
   const params = new URLSearchParams({
     engine: 'walmart',
@@ -40,10 +67,7 @@ export async function searchWalmart(query, storeId) {
   const allProducts = (data.organic_results || [])
     .filter((item) => item.us_item_id && item.primary_offer?.offer_price > 0)
     .map(toProduct)
-  const products = removeDuplicates(allProducts)
-
-  cache.set(cacheKey, { products, expiresAt: Date.now() + CACHE_TIME_MS })
-  return products
+  return removeDuplicates(allProducts)
 }
 
 // SerpApi can list the same product twice. Keep only the first one.

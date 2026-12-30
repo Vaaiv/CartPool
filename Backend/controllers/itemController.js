@@ -4,12 +4,10 @@ import {
   increaseItem,
   removeItem,
 } from '../services/itemService.js'
-import { placeOrder } from '../services/sendService.js'
 import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 500
 const MAX_PRICE_CENTS = 1000000 // $10,000
-const CLOSED = 'This cart was already ordered or cancelled.'
 
 // requireUser and requireOpenOrder run before all of these,
 // so req.user and req.order are always filled in.
@@ -38,10 +36,10 @@ function readProduct(body) {
   }
 }
 
-// The order can close between the first check and saving the change.
-function sendResult(res, isSaved) {
-  if (!isSaved) {
-    return res.status(409).json({ error: CLOSED })
+// problem is a message for the user, or null when the change was saved.
+function sendResult(res, problem) {
+  if (problem) {
+    return res.status(409).json({ error: problem })
   }
   res.status(204).end()
 }
@@ -53,8 +51,8 @@ export async function postItem(req, res) {
     return res.status(400).json({ error: 'This product could not be added.' })
   }
 
-  const isSaved = await addItem(req.order.id, req.user.id, product)
-  sendResult(res, isSaved)
+  const problem = await addItem(req.order.id, req.user.id, product)
+  sendResult(res, problem)
 }
 
 // Handles PATCH /api/groups/:groupId/orders/:orderId/items/:itemId
@@ -67,8 +65,8 @@ export async function patchItem(req, res) {
   }
 
   const changeItem = change === 1 ? increaseItem : decreaseItem
-  const isSaved = await changeItem(itemId, req.order.id, req.user.id)
-  sendResult(res, isSaved)
+  const problem = await changeItem(itemId, req.order.id, req.user.id)
+  sendResult(res, problem)
 }
 
 // Handles DELETE /api/groups/:groupId/orders/:orderId/items/:itemId
@@ -77,24 +75,6 @@ export async function deleteItem(req, res) {
     return res.status(400).json({ error: 'The request could not be read.' })
   }
 
-  const isSaved = await removeItem(req.params.itemId, req.order.id, req.user.id)
-  sendResult(res, isSaved)
-}
-
-// Handles POST /api/groups/:groupId/orders/:orderId/send
-// Only the person who started the order can send it to Walmart.
-export async function postSend(req, res) {
-  if (!req.order.isStarter) {
-    return res
-      .status(403)
-      .json({ error: `Only ${req.order.startedBy} can place this order.` })
-  }
-
-  const items = await placeOrder(req.order.id)
-  if (!items) {
-    return res
-      .status(409)
-      .json({ error: 'This cart is empty, or it was already ordered or cancelled.' })
-  }
-  res.json({ items })
+  const problem = await removeItem(req.params.itemId, req.order.id, req.user.id)
+  sendResult(res, problem)
 }

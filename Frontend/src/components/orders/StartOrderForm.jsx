@@ -12,7 +12,6 @@ function StartOrderForm({ onStart }) {
         title="Start a new cart"
         text="Your roommates get a notification to add their items."
         buttonText="Start and notify everyone"
-        className="bg-basket"
         onSend={() => onStart(name)}
       >
         <TextField

@@ -22,10 +22,3 @@ export async function changeItem(groupId, orderId, itemId, change) {
 export async function removeItem(groupId, orderId, itemId) {
   await deleteJson(getOrderUrl(groupId, orderId) + '/items/' + itemId)
 }
-
-// Places the order, which closes it for everyone.
-// Returns the items to put in this user's Walmart cart.
-export async function placeOrder(groupId, orderId) {
-  const result = await postJson(getOrderUrl(groupId, orderId) + '/send', {})
-  return result.items
-}

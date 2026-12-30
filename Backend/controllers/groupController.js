@@ -23,7 +23,13 @@ const joinLimiter = createLimiter(20, 15)
 
 // Handles GET /api/groups
 export async function getGroups(req, res) {
-  res.json({ groups: await findGroups(req.user.id) })
+  const groups = await findGroups(req.user.id)
+  // The carts page also shows which groups have an active cart right now.
+  // One small query per group is fine, because people are only in a few groups.
+  for (const group of groups) {
+    group.order = await findOpenOrder(group.id, req.user.id)
+  }
+  res.json({ groups })
 }
 
 // Handles POST /api/groups
@@ -97,6 +103,6 @@ export async function getGroup(req, res) {
     order.items = await findItems(order.id, req.user.id)
   }
 
-  const pastOrders = await findPastOrders(groupId)
+  const pastOrders = await findPastOrders(groupId, req.user.id)
   res.json({ group: { ...group, order, pastOrders } })
 }

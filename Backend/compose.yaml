@@ -1,0 +1,18 @@
+# Runs Redis for product searches. Start it with: docker compose up -d
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: cartpool-redis
+    # 127.0.0.1 means only this computer can reach it.
+    ports:
+      - "127.0.0.1:6379:6379"
+    # Saves to disk, so searches are still there after a restart.
+    # When 100 MB is full, Redis removes what was used longest ago.
+    command: redis-server --appendonly yes --maxmemory 100mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    # Starts again by itself whenever Docker starts.
+    restart: unless-stopped
+
+volumes:
+  redis-data:

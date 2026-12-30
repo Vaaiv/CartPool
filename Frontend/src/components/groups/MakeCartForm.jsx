@@ -11,7 +11,6 @@ function MakeCartForm({ onCreate }) {
       title="Make a cart"
       text="You get an invite code for up to 3 roommates."
       buttonText="Make cart"
-      className="bg-basket"
       onSend={() => onCreate(name, storeId)}
     >
       <TextField

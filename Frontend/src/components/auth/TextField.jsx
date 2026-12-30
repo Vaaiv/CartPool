@@ -12,11 +12,11 @@ function TextField({ id, label, hint, value, setValue, ...inputSettings }) {
         onChange={(event) => setValue(event.target.value)}
         aria-describedby={hint ? id + '-hint' : undefined}
         required
-        className="mt-1 w-full rounded-lg border-2 border-ink bg-white px-4 py-3 text-lg focus:outline-4 focus:outline-basket"
+        className="field mt-1.5"
         {...inputSettings}
       />
       {hint && (
-        <p id={id + '-hint'} className="mt-1 text-sm text-gray-600">
+        <p id={id + '-hint'} className="mt-1 text-sm text-muted">
           {hint}
         </p>
       )}

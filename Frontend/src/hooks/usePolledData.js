@@ -19,6 +19,7 @@ export function usePolledData(url) {
         // Skip an old answer that arrives after a reload.
         if (isCurrent) {
           setData(newData)
+          setErrorMessage('')
         }
       } catch (error) {
         if (isCurrent) {
@@ -27,11 +28,24 @@ export function usePolledData(url) {
       }
     }
 
+    // Phones pause a page while you use another app. When you come back,
+    // load straight away instead of showing an old cart for some seconds.
+    function handleReturn() {
+      if (document.visibilityState === 'visible') {
+        load()
+      }
+    }
+
     load()
     const timer = setInterval(load, CHECK_EVERY_MS)
+    document.addEventListener('visibilitychange', handleReturn)
+    // The notification box changes the order too, and then tells us with this event.
+    window.addEventListener('order-changed', load)
     return () => {
       isCurrent = false
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleReturn)
+      window.removeEventListener('order-changed', load)
     }
   }, [url, reloadCount])
 

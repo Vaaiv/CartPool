@@ -1,20 +1,19 @@
 // One item on the bill. Untick it if it did not arrive,
 // or change the price to match the receipt.
-function BillItem({ item, changeBillItem }) {
+function BillItem({ item, changeBillItem, changeReceived, canChangeReceived }) {
   return (
-    <li className="flex items-center gap-2 border-t border-dashed border-gray-400 py-3">
+    <li className="flex items-center gap-2 border-t border-line py-3">
       <label className="flex min-w-0 flex-1 items-center gap-3">
         <input
           type="checkbox"
           checked={item.received}
-          onChange={(event) =>
-            changeBillItem(item.key, { received: event.target.checked })
-          }
-          className="h-6 w-6 shrink-0 accent-brand"
+          disabled={!canChangeReceived}
+          onChange={(event) => changeReceived(item.key, event.target.checked)}
+          className="h-5 w-5 shrink-0 accent-brand"
         />
-        <span className={'min-w-0 wrap-anywhere ' + (item.received ? '' : 'text-gray-600 line-through')}>
+        <span className={'min-w-0 wrap-anywhere ' + (item.received ? '' : 'text-muted line-through')}>
           {item.name}{' '}
-          <span className="text-sm text-gray-600">x{item.quantity}</span>
+          <span className="text-sm text-muted">x{item.quantity}</span>
         </span>
       </label>
 
@@ -27,7 +26,7 @@ function BillItem({ item, changeBillItem }) {
         onChange={(event) =>
           changeBillItem(item.key, { priceInput: event.target.value })
         }
-        className="w-24 rounded-lg border-2 border-ink bg-white p-2 text-right tabular-nums focus:outline-4 focus:outline-basket disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-600"
+        className="field w-24 text-right tabular-nums disabled:border-line disabled:bg-canvas disabled:text-muted"
       />
     </li>
   )

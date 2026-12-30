@@ -1,10 +1,12 @@
 import { findStoreId } from '../services/groupService.js'
 import { isId } from '../utils/isId.js'
-import { searchWalmart } from '../services/walmartService.js'
+import { countSearch } from '../services/searchCache.js'
+import { cleanQuery, searchWalmart } from '../services/walmartService.js'
 
 const MAX_QUERY_LENGTH = 100
 
 // Handles GET /api/products?query=milk&groupId=5
+// With &fresh=1, old saved prices are not good enough.
 // The group decides which Walmart store we search.
 export async function getProducts(req, res) {
   // A missing query is undefined, and a repeated one (?query=a&query=b) is an array.
@@ -29,8 +31,14 @@ export async function getProducts(req, res) {
   }
 
   try {
-    const products = await searchWalmart(query, storeId)
-    res.json({ products })
+    const mustBeFresh = req.query.fresh === '1'
+    const { products, isOld } = await searchWalmart(query, storeId, mustBeFresh)
+    res.json({ products, isOld })
+
+    // Count only what a person typed, and only searches that found something.
+    if (!mustBeFresh && products.length > 0) {
+      countSearch(cleanQuery(query), storeId)
+    }
   } catch (error) {
     // The details stay in our terminal. The browser gets a simple message.
     console.error('Walmart search failed:', error.message)

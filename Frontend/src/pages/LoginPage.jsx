@@ -25,7 +25,7 @@ function LoginPage({ setUser }) {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title="Log in"
       buttonText="Log in"
       errorMessage={errorMessage}
       isSending={isSending}
