@@ -32,12 +32,38 @@ async function insertGroup(client, name, storeId) {
   throw new Error('Could not find a free invite code')
 }
 
+// Is this user already in a group with the same name and store?
+// Big and small letters count as the same, and so do 02627 and 2627.
+async function hasSameGroup(client, name, storeId, userId) {
+  const result = await client.query(
+    `SELECT groups.id
+     FROM groups
+     JOIN members ON members.group_id = groups.id
+     WHERE members.user_id = $1
+       AND lower(groups.name) = lower($2)
+       AND groups.store_id::int = $3::int
+     LIMIT 1`,
+    [userId, name, storeId],
+  )
+  return result.rows.length > 0
+}
+
+// Returns null if this user is already in a group with the same name and store.
 // Makes the group and its owner in one transaction: either both are saved or
 // neither is. Without it, a crash in between would leave a group with no owner.
 export async function createGroup(name, storeId, userId) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+
+    // Lock this user's row until COMMIT, so a double click is handled one by one.
+    // Otherwise both requests could check first and then both make the group.
+    await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId])
+    if (await hasSameGroup(client, name, storeId, userId)) {
+      await client.query('ROLLBACK')
+      return null
+    }
+
     const group = await insertGroup(client, name, storeId)
     await client.query(
       `INSERT INTO members (group_id, user_id, role) VALUES ($1, $2, 'owner')`,
@@ -54,7 +80,7 @@ export async function createGroup(name, storeId, userId) {
   }
 }
 
-// Returns { group, isFull }. group is null if no group has this code.
+// Returns { group, isFull, isAlreadyMember }. group is null if no group has this code.
 export async function joinGroup(inviteCode, userId) {
   const client = await pool.connect()
   try {
@@ -68,6 +94,7 @@ export async function joinGroup(inviteCode, userId) {
     )
     const group = groupResult.rows[0] ?? null
     let isFull = false
+    let isAlreadyMember = false
 
     if (group) {
       const memberResult = await client.query(
@@ -75,12 +102,12 @@ export async function joinGroup(inviteCode, userId) {
         [group.id],
       )
       const members = memberResult.rows
-      const isMember = members.some((member) => member.user_id === userId)
+      isAlreadyMember = members.some((member) => member.user_id === userId)
 
-      // Joining again changes nothing, even when the group is full.
-      if (!isMember && members.length >= MAX_MEMBERS) {
+      // Someone who is already in a full group should hear that, not "it's full".
+      if (!isAlreadyMember && members.length >= MAX_MEMBERS) {
         isFull = true
-      } else if (!isMember) {
+      } else if (!isAlreadyMember) {
         await client.query('INSERT INTO members (group_id, user_id) VALUES ($1, $2)', [
           group.id,
           userId,
@@ -89,7 +116,7 @@ export async function joinGroup(inviteCode, userId) {
     }
 
     await client.query('COMMIT')
-    return { group, isFull }
+    return { group, isFull, isAlreadyMember }
   } catch (error) {
     await client.query('ROLLBACK')
     throw error

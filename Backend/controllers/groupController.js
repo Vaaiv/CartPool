@@ -40,6 +40,11 @@ export async function postGroup(req, res) {
   }
 
   const group = await createGroup(name, storeId, req.user.id)
+  if (!group) {
+    return res.status(409).json({
+      error: 'You already have a cart with this name and store. Open it under "Your carts".',
+    })
+  }
   res.status(201).json({ group })
 }
 
@@ -59,9 +64,14 @@ export async function postJoin(req, res) {
       .json({ error: 'Too many attempts. Please try again in 15 minutes.' })
   }
 
-  const { group, isFull } = await joinGroup(inviteCode, req.user.id)
+  const { group, isFull, isAlreadyMember } = await joinGroup(inviteCode, req.user.id)
   if (!group) {
     return res.status(404).json({ error: 'No cart has this code. Please check it.' })
+  }
+  if (isAlreadyMember) {
+    return res.status(409).json({
+      error: `You are already in this cart. Open "${group.name}" under "Your carts".`,
+    })
   }
   if (isFull) {
     return res
