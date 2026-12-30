@@ -5,7 +5,11 @@ import { getNotifications, markAsRead } from '../services/notificationService.js
 const CHECK_EVERY_MS = 10 * 1000
 
 function getMessage(notification) {
-  const { startedBy, orderName, groupName } = notification
+  const { kind, startedBy, orderName, groupName } = notification
+  // Only the person who started a cart can cancel it, so it's the same name.
+  if (kind === 'cancelled') {
+    return `${startedBy} cancelled "${orderName}" in ${groupName}. All its items were removed.`
+  }
   return `${startedBy} started the order "${orderName}" in ${groupName}. Add your items!`
 }
 

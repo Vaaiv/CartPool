@@ -5,6 +5,7 @@ export async function startOrder(groupId, name) {
   await postJson('/api/groups/' + groupId + '/orders', { name })
 }
 
-export async function finishOrder(groupId, orderId) {
-  await postJson('/api/groups/' + groupId + '/orders/finish', { orderId })
+// Removes everyone's items and notifies them.
+export async function cancelOrder(groupId, orderId) {
+  await postJson('/api/groups/' + groupId + '/orders/' + orderId + '/cancel', {})
 }

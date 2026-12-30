@@ -8,8 +8,7 @@ import {
   joinGroup,
 } from '../services/groupService.js'
 import { findItems } from '../services/itemService.js'
-import { findLastOrderId, findOpenOrder } from '../services/orderService.js'
-import { wasSent } from '../services/sendService.js'
+import { findOpenOrder, findPastOrders } from '../services/orderService.js'
 import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 50
@@ -96,9 +95,8 @@ export async function getGroup(req, res) {
   const order = await findOpenOrder(groupId, req.user.id)
   if (order) {
     order.items = await findItems(order.id, req.user.id)
-    order.wasSent = await wasSent(order.id)
   }
 
-  const lastOrderId = await findLastOrderId(groupId)
-  res.json({ group: { ...group, order, lastOrderId } })
+  const pastOrders = await findPastOrders(groupId)
+  res.json({ group: { ...group, order, pastOrders } })
 }

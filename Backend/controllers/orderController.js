@@ -1,11 +1,6 @@
 import { findStoreId } from '../services/groupService.js'
 import { findItems } from '../services/itemService.js'
-import {
-  findOpenOrder,
-  findOrder,
-  finishOrder,
-  startOrder,
-} from '../services/orderService.js'
+import { cancelOrder, findOrder, startOrder } from '../services/orderService.js'
 import { isId } from '../utils/isId.js'
 
 const MAX_NAME_LENGTH = 50
@@ -28,7 +23,7 @@ export async function postOrder(req, res) {
 
   const order = await startOrder(groupId, name, req.user.id)
   if (!order) {
-    return res.status(409).json({ error: 'This cart already has an open order.' })
+    return res.status(409).json({ error: 'An order is already open. It has to be ordered or cancelled first.' })
   }
   res.status(201).json({ order })
 }
@@ -46,21 +41,18 @@ export async function getOrder(req, res) {
   res.json({ order: { ...order, items } })
 }
 
-// Handles POST /api/groups/:groupId/orders/finish
-export async function postFinishOrder(req, res) {
-  const { groupId } = req.params
-  const order = isId(groupId) ? await findOpenOrder(groupId, req.user.id) : null
-
-  // The browser says which order it means, so an old page can't finish a newer order.
-  if (!order || order.id !== req.body?.orderId) {
-    return res.status(404).json({ error: 'This order is not open anymore.' })
-  }
-  if (!order.canFinish) {
+// Handles POST /api/groups/:groupId/orders/:orderId/cancel
+// requireOpenOrder runs first, so req.order is always filled in.
+export async function postCancelOrder(req, res) {
+  if (!req.order.isStarter) {
     return res
       .status(403)
-      .json({ error: 'Only the person who started the order or the cart owner can finish it.' })
+      .json({ error: `Only ${req.order.startedBy} can cancel this cart.` })
   }
 
-  await finishOrder(order.id)
+  const isCancelled = await cancelOrder(req.order.id, req.user.id)
+  if (!isCancelled) {
+    return res.status(409).json({ error: 'This cart was already ordered or cancelled.' })
+  }
   res.status(204).end()
 }

@@ -37,13 +37,11 @@ export async function startOrder(groupId, name, userId) {
 }
 
 // Returns null if the group has no open order.
-// canSend is true only for the person who started it.
-// canFinish is true for the person who started it and for the group's owner.
+// isStarter is true only for the person who started it. Only they can order or cancel.
 export async function findOpenOrder(groupId, userId) {
   const result = await pool.query(
     `SELECT orders.id, orders.name, users.display_name AS "startedBy",
-       (orders.started_by = $2) AS "canSend",
-       (orders.started_by = $2 OR members.role = 'owner') AS "canFinish"
+       (orders.started_by = $2) AS "isStarter"
      FROM orders
      JOIN users ON users.id = orders.started_by
      JOIN members ON members.group_id = orders.group_id AND members.user_id = $2
@@ -53,11 +51,13 @@ export async function findOpenOrder(groupId, userId) {
   return result.rows[0] ?? null
 }
 
-// Any order of this group, open or finished. The bill page uses it.
+// Any order of this group, open or closed. The bill page uses it.
 // Returns null if it doesn't exist or this user is not in the group.
 export async function findOrder(groupId, orderId, userId) {
   const result = await pool.query(
-    `SELECT orders.id, orders.name
+    `SELECT orders.id, orders.name,
+       (orders.started_by = $3) AS "isStarter",
+       (orders.finished_at IS NOT NULL) AS "isClosed"
      FROM orders
      JOIN members ON members.group_id = orders.group_id AND members.user_id = $3
      WHERE orders.group_id = $1 AND orders.id = $2`,
@@ -66,20 +66,58 @@ export async function findOrder(groupId, orderId, userId) {
   return result.rows[0] ?? null
 }
 
-// The newest finished order, for the "last bill" link. Null if there is none.
-export async function findLastOrderId(groupId) {
+// Every order that was sent to Walmart, newest first.
+// Cancelled orders have nothing in sent_items, so they are left out.
+export async function findPastOrders(groupId) {
   const result = await pool.query(
-    `SELECT id FROM orders
-     WHERE group_id = $1 AND finished_at IS NOT NULL
-     ORDER BY id DESC LIMIT 1`,
+    `SELECT orders.id, orders.name, users.display_name AS "startedBy",
+       orders.finished_at AS "orderedAt",
+       COALESCE(sum(cart_items.quantity), 0)::int AS "itemCount",
+       COALESCE(sum(cart_items.price_cents * cart_items.quantity), 0)::int AS "totalCents"
+     FROM orders
+     JOIN users ON users.id = orders.started_by
+     LEFT JOIN cart_items ON cart_items.order_id = orders.id
+     WHERE orders.group_id = $1 AND orders.finished_at IS NOT NULL
+       AND EXISTS (SELECT 1 FROM sent_items WHERE sent_items.order_id = orders.id)
+     GROUP BY orders.id, users.display_name
+     ORDER BY orders.finished_at DESC, orders.id DESC`,
     [groupId],
   )
-  return result.rows[0]?.id ?? null
+  return result.rows
 }
 
-export async function finishOrder(orderId) {
-  await pool.query(
-    'UPDATE orders SET finished_at = now() WHERE id = $1 AND finished_at IS NULL',
-    [orderId],
-  )
+// Closes the order, removes everyone's items and notifies the others,
+// in one transaction: all of it happens or none of it.
+// Returns false if the order was already ordered or cancelled.
+export async function cancelOrder(orderId, userId) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    // This also locks the order, so nobody can add an item or place it meanwhile.
+    const result = await client.query(
+      `UPDATE orders SET finished_at = now()
+       WHERE id = $1 AND finished_at IS NULL
+       RETURNING group_id AS "groupId"`,
+      [orderId],
+    )
+    if (result.rows.length === 0) {
+      await client.query('ROLLBACK')
+      return false
+    }
+
+    await client.query('DELETE FROM cart_items WHERE order_id = $1', [orderId])
+    await client.query('DELETE FROM sent_items WHERE order_id = $1', [orderId])
+    await client.query(
+      `INSERT INTO notifications (user_id, order_id, kind)
+       SELECT user_id, $1, 'cancelled' FROM members WHERE group_id = $2 AND user_id <> $3`,
+      [orderId, result.rows[0].groupId, userId],
+    )
+    await client.query('COMMIT')
+    return true
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
 }

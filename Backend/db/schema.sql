@@ -63,18 +63,19 @@ CREATE TABLE orders (
   started_by INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 50),
   started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  -- Empty (NULL) while the order is still open.
+  -- Empty (NULL) while the order is still open. Ordering or cancelling fills it in.
   finished_at TIMESTAMPTZ
 );
 
 -- A group can have many finished orders, but only one open order.
 CREATE UNIQUE INDEX orders_one_open ON orders (group_id) WHERE finished_at IS NULL;
 
--- Tells one user that a roommate started an order.
+-- Tells one user that a roommate started or cancelled an order.
 CREATE TABLE notifications (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'started' CHECK (kind IN ('started', 'cancelled')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Empty (NULL) until the user has seen it.
   read_at TIMESTAMPTZ
@@ -101,7 +102,8 @@ CREATE TABLE cart_items (
   UNIQUE (order_id, user_id, walmart_id)
 );
 
--- How many of each product in an order were already sent to Walmart.
+-- What was sent to Walmart when the order was placed.
+-- An order with rows here was really ordered. A cancelled order has none.
 CREATE TABLE sent_items (
   order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
   walmart_id TEXT NOT NULL,

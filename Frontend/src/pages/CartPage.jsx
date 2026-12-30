@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import GroupHeader from '../components/groups/GroupHeader.jsx'
 import OrderBanner from '../components/orders/OrderBanner.jsx'
+import PastCarts from '../components/orders/PastCarts.jsx'
 import StartOrderForm from '../components/orders/StartOrderForm.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import ProductCard from '../components/ProductCard.jsx'
@@ -20,7 +20,7 @@ function CartPage({
   changeQuantity,
   removeFromCart,
   onStartOrder,
-  onFinishOrder,
+  onCancelOrder,
 }) {
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(false)
@@ -45,21 +45,14 @@ function CartPage({
     }
   }
 
-  // Nothing to shop for until someone starts an order.
+  // Nothing to shop for until someone starts a cart.
   if (!group.order) {
     return (
       <main className="min-h-svh bg-brand p-6 text-white sm:p-10">
         <div className="mx-auto max-w-6xl">
           <GroupHeader group={group} />
           <StartOrderForm onStart={onStartOrder} />
-          {group.lastOrderId && (
-            <Link
-              to={'orders/' + group.lastOrderId + '/bill'}
-              className="mt-6 inline-block text-lg underline"
-            >
-              See the last bill
-            </Link>
-          )}
+          <PastCarts orders={group.pastOrders} />
         </div>
       </main>
     )
@@ -104,7 +97,7 @@ function CartPage({
       <div className="mx-auto max-w-6xl">
         <GroupHeader group={group} />
         <div className="mt-8">
-          <OrderBanner order={group.order} onFinish={onFinishOrder} />
+          <OrderBanner order={group.order} onCancel={onCancelOrder} />
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -136,6 +129,8 @@ function CartPage({
             removeFromCart={removeFromCart}
           />
         </div>
+
+        <PastCarts orders={group.pastOrders} />
       </div>
     </main>
   )

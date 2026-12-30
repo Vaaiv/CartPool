@@ -9,7 +9,7 @@ export async function requireOpenOrder(req, res, next) {
   const order = isId(groupId) ? await findOpenOrder(groupId, req.user.id) : null
 
   if (!order || String(order.id) !== orderId) {
-    return res.status(404).json({ error: 'This order is not open anymore.' })
+    return res.status(404).json({ error: 'This cart was already ordered or cancelled.' })
   }
 
   req.order = order

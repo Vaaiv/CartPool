@@ -5,7 +5,7 @@ const MAX_NOTIFICATIONS = 20
 // The newest notifications of this user, newest first.
 export async function findNotifications(userId) {
   const result = await pool.query(
-    `SELECT notifications.id, notifications.created_at AS "createdAt",
+    `SELECT notifications.id, notifications.kind, notifications.created_at AS "createdAt",
        notifications.read_at IS NOT NULL AS "isRead",
        orders.name AS "orderName", users.display_name AS "startedBy",
        groups.id AS "groupId", groups.name AS "groupName"

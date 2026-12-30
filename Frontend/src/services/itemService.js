@@ -23,9 +23,9 @@ export async function removeItem(groupId, orderId, itemId) {
   await deleteJson(getOrderUrl(groupId, orderId) + '/items/' + itemId)
 }
 
-// Returns what still has to go to this user's Walmart cart, and marks it as sent.
-// With sendAll true we get everything again.
-export async function takeUnsentItems(groupId, orderId, sendAll) {
-  const result = await postJson(getOrderUrl(groupId, orderId) + '/send', { sendAll })
+// Places the order, which closes it for everyone.
+// Returns the items to put in this user's Walmart cart.
+export async function placeOrder(groupId, orderId) {
+  const result = await postJson(getOrderUrl(groupId, orderId) + '/send', {})
   return result.items
 }

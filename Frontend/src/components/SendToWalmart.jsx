@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { takeUnsentItems } from '../services/itemService.js'
+import { useNavigate } from 'react-router'
+import { placeOrder } from '../services/itemService.js'
 import { buildWalmartLink } from '../services/walmartLink.js'
 
 // The "Order now" button and the messages under it.
@@ -9,9 +9,7 @@ function SendToWalmart({ groupId, order, isDisabled }) {
   const [isSending, setIsSending] = useState(false)
   const navigate = useNavigate()
 
-  const billAddress = 'orders/' + order.id + '/bill'
-
-  async function handleSend(sendAll) {
+  async function handleSend() {
     // Open the tab during the click itself. After waiting for the server,
     // the browser would block it as a pop-up.
     const newTab = window.open('', '_blank')
@@ -23,9 +21,9 @@ function SendToWalmart({ groupId, order, isDisabled }) {
     setIsSending(true)
     setMessage('')
     try {
-      const items = await takeUnsentItems(groupId, order.id, sendAll)
+      const items = await placeOrder(groupId, order.id)
       newTab.location.href = buildWalmartLink(items)
-      navigate(billAddress)
+      navigate('orders/' + order.id + '/bill')
     } catch (error) {
       newTab.close()
       setMessage(error.message)
@@ -33,20 +31,11 @@ function SendToWalmart({ groupId, order, isDisabled }) {
     }
   }
 
-  // Only the person who started the order gets the button. The server checks this too.
-  if (!order.canSend) {
+  // Only the person who started the cart gets the button. The server checks this too.
+  if (!order.isStarter) {
     return (
       <p className="mt-4 bg-basket p-3 wrap-anywhere">
-        {order.wasSent ? (
-          <>
-            {order.startedBy} sent this order to Walmart.{' '}
-            <Link to={billAddress} className="font-semibold underline">
-              See the bill
-            </Link>
-          </>
-        ) : (
-          <>{order.startedBy} started this order, so only {order.startedBy} can place it.</>
-        )}
+        {order.startedBy} started this cart, so only {order.startedBy} can order it.
       </p>
     )
   }
@@ -56,29 +45,17 @@ function SendToWalmart({ groupId, order, isDisabled }) {
       <button
         type="button"
         disabled={isDisabled || isSending}
-        onClick={() => handleSend(false)}
+        onClick={handleSend}
         className="pill pill-on-light mt-4 w-full bg-basket px-8 py-4 text-lg hover:bg-ink hover:text-white disabled:bg-gray-200 disabled:text-gray-600"
       >
         Order now
       </button>
 
-      {isDisabled && (
-        <p className="mt-2 text-sm">You can order when the cart reaches $35.</p>
-      )}
-
-      {order.wasSent && (
-        <p className="mt-2 text-sm">
-          You already sent items to Walmart, so only new ones are added.{' '}
-          <button
-            type="button"
-            disabled={isDisabled || isSending}
-            onClick={() => handleSend(true)}
-            className="underline disabled:opacity-50"
-          >
-            Send everything again
-          </button>
-        </p>
-      )}
+      <p className="mt-2 text-sm">
+        {isDisabled
+          ? 'You can order when the cart reaches $35.'
+          : 'This opens Walmart and closes the cart for everyone.'}
+      </p>
       <p role="status" className="mt-2 font-semibold text-red-700 empty:hidden">
         {message}
       </p>

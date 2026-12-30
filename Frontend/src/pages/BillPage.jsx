@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import PageMessage from '../components/PageMessage.jsx'
 import PersonBill from '../components/PersonBill.jsx'
 import { usePolledData } from '../hooks/usePolledData.js'
-import { WALMART_CART_URL } from '../services/walmartLink.js'
+import { WALMART_CART_URL, buildWalmartLink } from '../services/walmartLink.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { parsePrice } from '../utils/parsePrice.js'
 import { splitBill } from '../utils/splitBill.js'
@@ -38,7 +38,7 @@ function BillPage() {
     )
   }
 
-  const { name: orderName, items: cart } = data.order
+  const { name: orderName, items: cart, isStarter, isClosed } = data.order
 
   if (cart.length === 0) {
     return (
@@ -99,6 +99,12 @@ function BillPage() {
           <a href={WALMART_CART_URL} target="_blank" rel="noreferrer" className="underline">
             Open Walmart cart
           </a>
+          {/* In case the Walmart tab was closed or did not load. */}
+          {isStarter && isClosed && (
+            <a href={buildWalmartLink(cart)} target="_blank" rel="noreferrer" className="underline">
+              Send all items to Walmart again
+            </a>
+          )}
         </div>
         <h1 className="mt-2 font-display text-5xl leading-[1.05] wrap-anywhere sm:text-6xl">
           Bill for {orderName}

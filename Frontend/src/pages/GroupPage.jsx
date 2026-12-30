@@ -4,7 +4,7 @@ import CartPage from './CartPage.jsx'
 import PageMessage from '../components/PageMessage.jsx'
 import { usePolledData } from '../hooks/usePolledData.js'
 import { addItem, changeItem, removeItem } from '../services/itemService.js'
-import { finishOrder, startOrder } from '../services/orderService.js'
+import { cancelOrder, startOrder } from '../services/orderService.js'
 
 // The number in the address decides which cart we show: /carts/5 gives groupId "5".
 // The key makes React start fresh when we go straight from one cart to another.
@@ -45,8 +45,8 @@ function GroupContent({ groupId }) {
     reload()
   }
 
-  async function handleFinishOrder() {
-    await finishOrder(group.id, order.id)
+  async function handleCancelOrder() {
+    await cancelOrder(group.id, order.id)
     reload()
   }
 
@@ -74,7 +74,7 @@ function GroupContent({ groupId }) {
         saveItemChange(() => removeItem(group.id, order.id, itemId))
       }
       onStartOrder={handleStartOrder}
-      onFinishOrder={handleFinishOrder}
+      onCancelOrder={handleCancelOrder}
     />
   )
 }
