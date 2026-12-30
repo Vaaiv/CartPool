@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import CartTile from '../components/groups/CartTile.jsx'
 import JoinCartForm from '../components/groups/JoinCartForm.jsx'
 import MakeCartForm from '../components/groups/MakeCartForm.jsx'
 import { createGroup, getGroups, joinGroup } from '../services/groupService.js'
@@ -44,19 +45,10 @@ function GroupsPage() {
     groupArea = <p className="text-lg">You have no carts yet. Make one, or join a roommate's.</p>
   } else {
     groupArea = (
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
         {groups.map((group) => (
           <li key={group.id}>
-            <Link
-              to={'/carts/' + group.id}
-              className="block h-full bg-ink p-6 hover:bg-white hover:text-ink focus-visible:outline-4 focus-visible:outline-basket"
-            >
-              <span className="block font-display text-3xl wrap-anywhere">{group.name}</span>
-              <span className="mt-2 block">
-                {group.memberCount} {group.memberCount === 1 ? 'person' : 'people'}
-                {group.role === 'owner' && ', you are the owner'}
-              </span>
-            </Link>
+            <CartTile group={group} />
           </li>
         ))}
       </ul>
@@ -65,11 +57,17 @@ function GroupsPage() {
 
   return (
     <main className="min-h-svh bg-brand p-6 text-white sm:p-10">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="font-display text-6xl leading-[1.05]">Your carts</h1>
-        <div className="mt-6">{groupArea}</div>
+      {/* On a big screen: your carts on the left, the two forms in the middle.
+          On a phone they go under each other. */}
+      <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <section aria-labelledby="your-carts">
+          <h1 id="your-carts" className="font-display text-5xl leading-[1.05]">
+            Your carts
+          </h1>
+          <div className="mt-6">{groupArea}</div>
+        </section>
 
-        <div className="mt-12 grid items-start gap-6 md:grid-cols-2">
+        <div className="grid items-start gap-6 md:grid-cols-2">
           <MakeCartForm onCreate={handleCreate} />
           <JoinCartForm onJoin={handleJoin} />
         </div>
