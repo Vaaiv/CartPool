@@ -36,7 +36,7 @@ function SendToWalmart({ groupId, order, isDisabled }) {
   // Only the person who started the order gets the button. The server checks this too.
   if (!order.canSend) {
     return (
-      <p className="mt-4 bg-basket p-3 text-sm wrap-anywhere">
+      <p className="mt-4 bg-basket p-3 wrap-anywhere">
         {order.wasSent ? (
           <>
             {order.startedBy} sent this order to Walmart.{' '}
@@ -57,10 +57,14 @@ function SendToWalmart({ groupId, order, isDisabled }) {
         type="button"
         disabled={isDisabled || isSending}
         onClick={() => handleSend(false)}
-        className="mt-4 w-full rounded bg-yellow-400 p-2 font-medium disabled:opacity-50"
+        className="pill pill-on-light mt-4 w-full bg-basket px-8 py-4 text-lg hover:bg-ink hover:text-white disabled:bg-gray-200 disabled:text-gray-600"
       >
         Order now
       </button>
+
+      {isDisabled && (
+        <p className="mt-2 text-sm">You can order when the cart reaches $35.</p>
+      )}
 
       {order.wasSent && (
         <p className="mt-2 text-sm">
@@ -75,7 +79,7 @@ function SendToWalmart({ groupId, order, isDisabled }) {
           </button>
         </p>
       )}
-      <p role="status" className="mt-2 text-red-700">
+      <p role="status" className="mt-2 font-semibold text-red-700 empty:hidden">
         {message}
       </p>
     </>

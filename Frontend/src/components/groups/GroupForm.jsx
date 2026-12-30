@@ -36,7 +36,7 @@ function GroupForm({ title, text, buttonText, className, onSend, children }) {
       <button
         type="submit"
         disabled={isSending}
-        className="mt-5 w-full rounded-full bg-ink px-8 py-4 text-lg font-semibold text-white hover:bg-brand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+        className="pill pill-on-light mt-5 w-full bg-ink px-8 py-4 text-lg text-white hover:bg-brand disabled:opacity-60"
       >
         {isSending ? 'Please wait...' : buttonText}
       </button>

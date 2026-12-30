@@ -10,18 +10,18 @@ function SearchBar({ onSearch, isLoading }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
+    <form onSubmit={handleSubmit} role="search" className="flex gap-2">
       <input
         aria-label="Search products"
         placeholder="Search products, like milk"
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
-        className="min-w-0 flex-1 rounded border border-gray-300 p-2"
+        className="min-w-0 flex-1 rounded-full border-2 border-ink bg-white px-5 py-3 text-lg text-ink focus:outline-4 focus:outline-basket"
       />
       <button
         type="submit"
         disabled={isLoading}
-        className="rounded bg-green-700 px-4 py-2 font-medium text-white disabled:opacity-50"
+        className="pill bg-ink px-6 py-3 text-lg text-white hover:bg-basket hover:text-ink disabled:opacity-60"
       >
         Search
       </button>

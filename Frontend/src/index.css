@@ -14,4 +14,49 @@
   --color-brand: #00853f;
   --color-ink: #0c140f;
   --color-basket: #ffc629;
+
+  /* Starts fast and ends softly, so movement feels quick. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* The landing page basket slides in once: animate-slide-in */
+  --animate-slide-in: slide-in 700ms var(--ease-out) both;
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(40%);
+    }
+  }
+}
+
+/* The shape and behavior every round button shares.
+   Each button adds its own colors and size. */
+@layer components {
+  .pill {
+    border-radius: 9999px;
+    font-weight: 600;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      transform 120ms var(--ease-out);
+  }
+
+  /* A small press, so the button feels like it heard you. */
+  .pill:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .pill:disabled {
+    cursor: not-allowed;
+  }
+
+  .pill:focus-visible {
+    outline: 4px solid var(--color-basket);
+    outline-offset: 2px;
+  }
+
+  /* On yellow or white, a yellow outline can't be seen. */
+  .pill-on-light:focus-visible {
+    outline-color: var(--color-brand);
+  }
 }

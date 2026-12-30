@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import PageMessage from '../components/PageMessage.jsx'
 import PersonBill from '../components/PersonBill.jsx'
 import { usePolledData } from '../hooks/usePolledData.js'
 import { WALMART_CART_URL } from '../services/walmartLink.js'
@@ -28,12 +29,12 @@ function BillPage() {
 
   if (!data) {
     return (
-      <main className="mx-auto max-w-lg p-6">
+      <PageMessage>
         <p>{errorMessage === '' ? 'Loading...' : errorMessage}</p>
         <Link to="/carts" className="mt-4 inline-block underline">
           All my carts
         </Link>
-      </main>
+      </PageMessage>
     )
   }
 
@@ -41,13 +42,13 @@ function BillPage() {
 
   if (cart.length === 0) {
     return (
-      <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-2xl font-bold wrap-anywhere">Bill for {orderName}</h1>
+      <PageMessage>
+        <h1 className="font-display text-5xl leading-[1.05] wrap-anywhere">Bill for {orderName}</h1>
         <p className="mt-4">The cart is empty, so there is nothing to split.</p>
-        <Link to={'/carts/' + groupId} className="mt-4 inline-block text-green-700 underline">
+        <Link to={'/carts/' + groupId} className="mt-4 inline-block underline">
           Back to cart
         </Link>
-      </main>
+      </PageMessage>
     )
   }
 
@@ -89,64 +90,75 @@ function BillPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg p-6">
-      <h1 className="text-2xl font-bold wrap-anywhere">Bill for {orderName}</h1>
+    <main className="min-h-svh bg-brand p-6 text-white sm:p-10">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link to={'/carts/' + groupId} className="underline">
+            Back to cart
+          </Link>
+          <a href={WALMART_CART_URL} target="_blank" rel="noreferrer" className="underline">
+            Open Walmart cart
+          </a>
+        </div>
+        <h1 className="mt-2 font-display text-5xl leading-[1.05] wrap-anywhere sm:text-6xl">
+          Bill for {orderName}
+        </h1>
 
-      <div className="mt-2 flex gap-4">
-        <Link to={'/carts/' + groupId} className="text-green-700 underline">
-          Back to cart
-        </Link>
-        <a
-          href={WALMART_CART_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="text-green-700 underline"
-        >
-          Open Walmart cart
-        </a>
-      </div>
+        <div className="mt-8 grid items-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+          {/* The tax and the total stay in view on a big screen. */}
+          <section
+            aria-label="Tax and total"
+            className="bg-basket p-5 text-ink sm:p-6 lg:sticky lg:top-6"
+          >
+            <label className="block font-semibold">
+              Tax ($)
+              <input
+                inputMode="decimal"
+                placeholder="0.00"
+                value={taxInput}
+                onChange={(event) => setTaxInput(event.target.value)}
+                className="mt-1 w-full rounded-lg border-2 border-ink bg-white px-4 py-3 text-lg font-normal tabular-nums focus:outline-4 focus:outline-brand"
+              />
+            </label>
+            <p className="mt-3">
+              After you order, copy the tax from your final Walmart receipt.
+              Untick items that did not arrive and fix any prices that changed.
+            </p>
+            <p className="mt-3 text-sm">
+              Your changes are not saved yet. Only you see them, and reloading the page clears them.
+            </p>
 
-      <p className="mt-4 text-gray-600">
-        After you order, copy the tax from your final Walmart receipt.
-        Untick items that did not arrive and fix any prices that changed.
-      </p>
-      <label className="mt-4 block font-medium">
-        Tax ($)
-        <input
-          inputMode="decimal"
-          placeholder="0.00"
-          value={taxInput}
-          onChange={(event) => setTaxInput(event.target.value)}
-          className="mt-1 w-full rounded border border-gray-300 p-2"
-        />
-      </label>
+            {hasError && (
+              <p role="alert" className="mt-4 font-semibold text-red-800">
+                Enter prices as numbers, like 2.50
+              </p>
+            )}
+            {nothingReceived && (
+              <p className="mt-4 font-semibold text-red-800">
+                Tick at least one item to split the bill
+              </p>
+            )}
 
-      <ul className="mt-6 grid gap-4">
-        {people.map((person) => (
-          <PersonBill
-            key={person.userId}
-            person={person}
-            items={billItems.filter((item) => item.userId === person.userId)}
-            hasError={hasError}
-            changeBillItem={changeBillItem}
-          />
-        ))}
-      </ul>
+            <div className="mt-6 flex items-end justify-between gap-4 border-t-4 border-ink pt-3">
+              <span className="text-lg font-semibold">Total</span>
+              <span className="font-display text-5xl tabular-nums">
+                {hasError ? '--' : formatPrice(totalCents)}
+              </span>
+            </div>
+          </section>
 
-      {hasError && (
-        <p role="alert" className="mt-4 text-red-700">
-          Enter prices as numbers, like 2.50
-        </p>
-      )}
-      {nothingReceived && (
-        <p className="mt-4 text-red-700">
-          Tick at least one item to split the bill
-        </p>
-      )}
-
-      <div className="mt-4 flex justify-between border-t border-gray-300 pt-2 text-lg font-bold">
-        <span>Total</span>
-        <span>{hasError ? '--' : formatPrice(totalCents)}</span>
+          <ul className="grid gap-6">
+            {people.map((person) => (
+              <PersonBill
+                key={person.userId}
+                person={person}
+                items={billItems.filter((item) => item.userId === person.userId)}
+                hasError={hasError}
+                changeBillItem={changeBillItem}
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </main>
   )

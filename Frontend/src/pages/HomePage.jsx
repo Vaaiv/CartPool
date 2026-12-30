@@ -26,7 +26,7 @@ function HomePage({ isLoggedIn }) {
       {/* svh is the height you can really see on a phone, without the address bar. */}
       <section className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-brand p-6 sm:p-10">
         <SpeedLines />
-        <BasketArt className="absolute top-14 left-1/2 w-[min(125%,56svh)] max-w-none -translate-x-1/2 lg:top-1/2 lg:right-[-5%] lg:left-auto lg:w-[min(68%,125vh)] lg:translate-x-0 lg:-translate-y-1/2" />
+        <BasketArt className="motion-safe:animate-slide-in absolute top-14 left-1/2 w-[min(125%,56svh)] max-w-none -translate-x-1/2 lg:top-1/2 lg:right-[-5%] lg:left-auto lg:w-[min(68%,125vh)] lg:translate-x-0 lg:-translate-y-1/2" />
         {/* On small screens the headline can sit on the basket, so darken the bottom. */}
         <div className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-ink to-transparent lg:hidden" />
 

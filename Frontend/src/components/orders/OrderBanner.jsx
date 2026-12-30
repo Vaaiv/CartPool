@@ -21,10 +21,10 @@ function OrderBanner({ order, onFinish }) {
   }
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 bg-basket p-6 text-ink">
+    <section className="flex flex-wrap items-center justify-between gap-4 bg-basket p-5 text-ink sm:p-6">
       <div className="min-w-0">
-        <h2 className="font-display text-3xl wrap-anywhere">{order.name}</h2>
-        <p>{order.startedBy} started this order. Add your items!</p>
+        <h2 className="font-display text-4xl leading-[1.05] wrap-anywhere">{order.name}</h2>
+        <p className="mt-1">{order.startedBy} started this order. Add your items!</p>
         {errorMessage !== '' && (
           <p role="alert" className="font-semibold text-red-800">
             {errorMessage}
@@ -35,7 +35,7 @@ function OrderBanner({ order, onFinish }) {
         <button
           type="button"
           onClick={handleFinish}
-          className="rounded-full bg-ink px-6 py-3 font-semibold text-white"
+          className="pill pill-on-light bg-ink px-6 py-3 text-white hover:bg-brand"
         >
           Finish order
         </button>

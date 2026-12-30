@@ -2,7 +2,7 @@
 // or change the price to match the receipt.
 function BillItem({ item, changeBillItem }) {
   return (
-    <li className="flex items-center gap-3 py-2">
+    <li className="flex items-center gap-2 border-t border-dashed border-gray-400 py-3">
       <label className="flex min-w-0 flex-1 items-center gap-3">
         <input
           type="checkbox"
@@ -10,9 +10,9 @@ function BillItem({ item, changeBillItem }) {
           onChange={(event) =>
             changeBillItem(item.key, { received: event.target.checked })
           }
-          className="h-5 w-5 shrink-0"
+          className="h-6 w-6 shrink-0 accent-brand"
         />
-        <span className={item.received ? '' : 'text-gray-600 line-through'}>
+        <span className={'min-w-0 wrap-anywhere ' + (item.received ? '' : 'text-gray-600 line-through')}>
           {item.name}{' '}
           <span className="text-sm text-gray-600">x{item.quantity}</span>
         </span>
@@ -27,7 +27,7 @@ function BillItem({ item, changeBillItem }) {
         onChange={(event) =>
           changeBillItem(item.key, { priceInput: event.target.value })
         }
-        className="w-20 rounded border border-gray-300 p-2 text-right disabled:bg-gray-100 disabled:text-gray-600"
+        className="w-24 rounded-lg border-2 border-ink bg-white p-2 text-right tabular-nums focus:outline-4 focus:outline-basket disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-600"
       />
     </li>
   )

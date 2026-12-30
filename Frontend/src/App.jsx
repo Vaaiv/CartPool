@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Routes, Route } from 'react-router'
 import MemberBar from './components/MemberBar.jsx'
+import PageMessage from './components/PageMessage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
@@ -40,7 +41,7 @@ function App() {
   // Shows a page only to people who are logged in, with the top bar above it.
   function membersOnly(page) {
     if (isCheckingUser) {
-      return <p className="p-6">Loading...</p>
+      return <PageMessage>Loading...</PageMessage>
     }
     if (!user) {
       return <Navigate to="/login" replace />

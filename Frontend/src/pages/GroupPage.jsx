@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import CartPage from './CartPage.jsx'
+import PageMessage from '../components/PageMessage.jsx'
 import { usePolledData } from '../hooks/usePolledData.js'
 import { addItem, changeItem, removeItem } from '../services/itemService.js'
 import { finishOrder, startOrder } from '../services/orderService.js'
@@ -23,17 +24,17 @@ function GroupContent({ groupId }) {
   // Once the cart is on the screen, a failed check doesn't hide it.
   if (!data && errorMessage !== '') {
     return (
-      <main className="p-6">
+      <PageMessage>
         <p role="alert">{errorMessage}</p>
         <Link to="/carts" className="mt-4 inline-block underline">
           All my carts
         </Link>
-      </main>
+      </PageMessage>
     )
   }
 
   if (!data) {
-    return <p className="p-6">Loading...</p>
+    return <PageMessage>Loading...</PageMessage>
   }
 
   const group = data.group
